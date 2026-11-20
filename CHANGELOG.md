@@ -1,0 +1,55 @@
+# Journal des modifications
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
+versions suivant [SemVer](https://semver.org/lang/fr/).
+
+## [1.0.0] — 2026-11-20
+
+Première version livrée : `com.elhadj10.finance`, `versionCode 1`.
+
+### Ajouté
+
+- **Vue générale** : bannière de marque, trésorerie disponible, revenus du mois,
+  dépenses du mois, résultat net et marge, avec variation par rapport au mois précédent.
+- **Saisie d'opérations** : libellé, montant, type (revenu/dépense), catégorie, date
+  et détail facultatif, via une feuille modale adaptée au téléphone.
+- **Flux financiers** : courbe SVG maison (`FlowChart`) sur 12 ou 6 mois, graduations
+  automatiques et info-bulle tactile ; aucune dépendance de graphique.
+- **Répartition des dépenses** : cumul par catégorie avec pourcentages.
+- **Dernières opérations** : recherche, filtres Toutes / Revenus / Dépenses,
+  suppression avec confirmation.
+- **Carnet de notes** : notes libres datées (titre + texte), épinglage, recherche
+  plein texte, filtres Toutes / Épinglées / Ce mois-ci.
+- **Thème clair / sombre** : bascule manuelle, suivi de la préférence système au
+  premier lancement, application avant le premier rendu (pas de flash), barres
+  système et `theme-color` synchronisées.
+- **Déverrouillage biométrique** : écran de verrouillage au lancement, repli sur le
+  code de l'appareil, reverrouillage après 60 s en arrière-plan, désactivation
+  automatique si aucune empreinte n'est enregistrée.
+- **Interface responsive** : cartes empilées et tableau transformé en fiches sous
+  900 px, mode compact en paysage (hauteur ≤ 520 px), zones sûres gérées.
+- **Identité visuelle** : bannière `cover_finance` en WebP (1152 / 1400 px), icône
+  du lanceur, splash vert `#0B2E21`, palette vert `#0B2E21` / or `#B99A54`,
+  polices DM Sans et Instrument Serif embarquées.
+
+### Sécurité et vie privée
+
+- Aucune permission `INTERNET` : l'APK n'émet aucune requête réseau.
+- `FLAG_SECURE` : captures d'écran et aperçu dans les apps récentes neutralisés.
+- `allowBackup="false"` avec `backup_rules.xml` et `data_extraction_rules.xml` :
+  aucune sauvegarde cloud ni transfert vers un autre appareil.
+- APK release signée `CN=OUSMANE KONE`, `android:debuggable` absent, aucun socket
+  `webview_devtools` exposé.
+- Données stockées localement (`localStorage` du WebView), fichiers `0600` dans la
+  sandbox de l'application.
+- Aucune injection HTML/JS : ni `dangerouslySetInnerHTML`, ni `innerHTML`, ni `eval`.
+
+### Technique
+
+- React 19 + TypeScript + Vite 6, emballé avec Capacitor 8 ; Android
+  `compileSdk`/`targetSdk` 36, `minSdk` 24 ; build Gradle sous JDK 17.
+- Polices embarquées (`@fontsource`), aucune requête externe au premier rendu.
+- APK release : 4 626 404 octets, md5 `a03ac309b4b7e6c3f73a1b93d238eba9`.
+- Clé de signature et identifiants (`android/keystore.properties`,
+  `android/elhadj10-release.jks`) volontairement hors dépôt : à sauvegarder à part,
+  sans eux aucune mise à jour ne peut être installée par-dessus l'application.
