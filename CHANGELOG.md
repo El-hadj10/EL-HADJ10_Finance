@@ -3,6 +3,20 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
+## [2.0.0] — 2026-11-20
+
+### Ajouté
+
+- Vue **Portefeuille** : positions d'actions (nom, symbole `NVDA` / `ANT`, quantité, prix d'achat,
+  date, cours actuel saisi à la main), avec valeur du portefeuille, coût investi et plus-value
+  latente en euros et en pourcentage ; ajout, mise à jour du cours et suppression.
+- Entrée « Portefeuille » dans la navigation (avec compteur) et bouton dédié dans la barre supérieure.
+- Clé de stockage `elhadj10.finance.positions.v1`, validée au chargement comme les opérations et notes.
+
+### Inchangé
+
+- Aucun cours téléchargé, aucune permission `INTERNET` : la valorisation dépend des cours saisis.
+
 ## [1.1.0] — 2026-11-20
 
 Aucun changement de comportement dans l'application : cette version installe l'outillage de

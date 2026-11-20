@@ -277,3 +277,29 @@
  .noteTextarea{font-size:16px;min-height:120px}
  .noteCheck{font-size:12px}
 }
+
+/* ---------- Portefeuille ---------- */
+.stats3{display:grid;grid-template-columns:1.25fr repeat(2,1fr);gap:13px;margin-bottom:16px}
+.positions{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:16px}
+.positionCard{border:1px solid var(--border);border-radius:13px;padding:15px 16px;background:var(--background);display:grid;gap:12px;min-width:0;align-content:start}
+.positionTop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.positionId{display:flex;align-items:center;gap:10px;min-width:0}
+.positionId>div{min-width:0}
+.positionId b{display:block;font-size:12px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.positionId small{display:block;font-size:9px;color:var(--muted-foreground);margin-top:3px}
+.ticker{border:1px solid var(--accent);color:var(--accent);font-size:9px;font-weight:700;letter-spacing:.8px;padding:4px 7px;border-radius:7px;flex:0 0 auto}
+.positionActions{display:flex;gap:2px;flex:0 0 auto}
+.positionFigures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--border);padding-top:11px}
+.positionFigures span{display:block;font-size:8px;letter-spacing:.85px;font-weight:700;color:var(--muted-foreground);margin-bottom:4px}
+.positionFigures b{font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+@media(max-width:900px){
+ .stats3{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+ .positions{grid-template-columns:1fr;gap:10px}
+ .positionCard{padding:14px;border-radius:13px}
+ .positionId b{font-size:14px}
+ .positionId small{font-size:11px}
+ .ticker{font-size:11px;padding:5px 8px}
+ .positionFigures span{font-size:9px}
+ .positionFigures b{font-size:14px}
+}

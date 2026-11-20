@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, Ellipsis, LayoutDashboard, Moon, NotebookPen, Pin, Plus, Search, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, Ellipsis, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
@@ -14,9 +14,11 @@ import coverBannerNarrow from "../images/cover_finance-1152.webp";
 type Kind = "in" | "out";
 type Tx = { id: string; name: string; detail: string; date: string; amount: number; kind: Kind; tag: string };
 type Note = { id: string; title: string; body: string; date: string; pinned: boolean };
+type Position = { id: string; ticker: string; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
 
 const STORAGE_KEY = "elhadj10.finance.operations.v1";
 const NOTES_KEY = "elhadj10.finance.notes.v1";
+const POSITIONS_KEY = "elhadj10.finance.positions.v1";
 const THEME_KEY = "elhadj10.finance.theme";
 type Theme = "light" | "dark";
 
@@ -39,6 +41,7 @@ const fmtDate = (iso: string) => {
   return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short", year: "numeric" }).format(d);
 };
 const todayISO = () => new Date().toISOString().slice(0, 10);
+const parseAmount = (raw: string) => Number(raw.replace(/\s/g, "").replace(",", "."));
 const monthKey = (iso: string) => iso.slice(0, 7);
 
 function isTx(value: unknown): value is Tx {
@@ -73,6 +76,34 @@ function loadNotes(): Note[] {
   }
 }
 
+function isPosition(value: unknown): value is Position {
+  const p = value as Position;
+  return (
+    !!p &&
+    typeof p.id === "string" &&
+    typeof p.ticker === "string" &&
+    typeof p.name === "string" &&
+    typeof p.quantity === "number" &&
+    Number.isFinite(p.quantity) &&
+    typeof p.buyPrice === "number" &&
+    Number.isFinite(p.buyPrice) &&
+    typeof p.buyDate === "string" &&
+    typeof p.price === "number" &&
+    Number.isFinite(p.price)
+  );
+}
+
+function loadPositions(): Position[] {
+  try {
+    const raw = localStorage.getItem(POSITIONS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isPosition) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function FinanceHome() {
   const [transactions, setTransactions] = useState<Tx[]>(() => loadTransactions());
   const [range, setRange] = useState<12 | 6>(12);
@@ -85,7 +116,7 @@ export default function FinanceHome() {
   const [tag, setTag] = useState("");
   const [date, setDate] = useState(todayISO());
   const [kind, setKind] = useState("Revenu");
-  const [view, setView] = useState<"dashboard" | "notes">("dashboard");
+  const [view, setView] = useState<"dashboard" | "notes" | "portfolio">("dashboard");
   const [notes, setNotes] = useState<Note[]>(() => loadNotes());
   const [noteSearch, setNoteSearch] = useState("");
   const [noteFilter, setNoteFilter] = useState("Toutes");
@@ -94,6 +125,15 @@ export default function FinanceHome() {
   const [noteBody, setNoteBody] = useState("");
   const [noteDate, setNoteDate] = useState(todayISO());
   const [notePinned, setNotePinned] = useState(false);
+  const [positions, setPositions] = useState<Position[]>(() => loadPositions());
+  const [showPositionModal, setShowPositionModal] = useState(false);
+  const [editingPosition, setEditingPosition] = useState<string | null>(null);
+  const [posTicker, setPosTicker] = useState("");
+  const [posName, setPosName] = useState("");
+  const [posQty, setPosQty] = useState("");
+  const [posBuy, setPosBuy] = useState("");
+  const [posPrice, setPosPrice] = useState("");
+  const [posDate, setPosDate] = useState(todayISO());
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [locked, setLocked] = useState<boolean | null>(null);
   const protectionAvailable = useRef(false);
@@ -162,6 +202,14 @@ export default function FinanceHome() {
       /* stockage indisponible : les notes restent en mémoire */
     }
   }, [notes]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(POSITIONS_KEY, JSON.stringify(positions));
+    } catch {
+      /* stockage indisponible : le portefeuille reste en mémoire */
+    }
+  }, [positions]);
 
   const totals = useMemo(() => {
     const income = transactions.filter((t) => t.kind === "in").reduce((sum, t) => sum + t.amount, 0);
@@ -259,6 +307,13 @@ export default function FinanceHome() {
 
   const pinnedCount = notes.filter((note) => note.pinned).length;
 
+  const portfolio = useMemo(() => {
+    const rows = [...positions].sort((a, b) => b.price * b.quantity - a.price * a.quantity);
+    const cost = rows.reduce((sum, p) => sum + p.buyPrice * p.quantity, 0);
+    const value = rows.reduce((sum, p) => sum + p.price * p.quantity, 0);
+    return { rows, cost, value, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : null };
+  }, [positions]);
+
   function addTransaction(event: React.FormEvent) {
     event.preventDefault();
     const value = Number(amount.replace(/\s/g, "").replace(",", "."));
@@ -318,6 +373,53 @@ export default function FinanceHome() {
     setNotes((current) => current.filter((item) => item.id !== note.id));
   }
 
+  function openPosition(position?: Position) {
+    setEditingPosition(position?.id ?? null);
+    setPosTicker(position?.ticker ?? "");
+    setPosName(position?.name ?? "");
+    setPosQty(position ? String(position.quantity).replace(".", ",") : "");
+    setPosBuy(position ? String(position.buyPrice).replace(".", ",") : "");
+    setPosPrice(position ? String(position.price).replace(".", ",") : "");
+    setPosDate(position?.buyDate ?? todayISO());
+    setShowPositionModal(true);
+  }
+
+  function closePositionModal() {
+    setShowPositionModal(false);
+    setEditingPosition(null);
+    setPosTicker("");
+    setPosName("");
+    setPosQty("");
+    setPosBuy("");
+    setPosPrice("");
+    setPosDate(todayISO());
+  }
+
+  function savePosition(event: React.FormEvent) {
+    event.preventDefault();
+    const quantity = parseAmount(posQty);
+    const buyPrice = parseAmount(posBuy);
+    const price = posPrice.trim() ? parseAmount(posPrice) : buyPrice;
+    if (!posName.trim() || !Number.isFinite(quantity) || quantity <= 0) return;
+    if (!Number.isFinite(buyPrice) || buyPrice < 0 || !Number.isFinite(price) || price < 0) return;
+    const entry: Position = {
+      id: editingPosition ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      ticker: posTicker.trim().toUpperCase(),
+      name: posName.trim(),
+      quantity,
+      buyPrice,
+      buyDate: posDate || todayISO(),
+      price,
+    };
+    setPositions((current) => (editingPosition ? current.map((item) => (item.id === editingPosition ? entry : item)) : [entry, ...current]));
+    closePositionModal();
+  }
+
+  function removePosition(position: Position) {
+    if (!window.confirm(`Supprimer « ${position.name} » du portefeuille ?`)) return;
+    setPositions((current) => current.filter((item) => item.id !== position.id));
+  }
+
   const todayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const deltaLabel = (value: number | null, suffix: string) =>
     value === null ? <small>pas de mois précédent</small> : <><small>{value >= 0 ? "+" : "−"} {Math.abs(value).toFixed(1).replace(".", ",")} % {suffix}</small></>;
@@ -341,6 +443,10 @@ export default function FinanceHome() {
           <a><Wallet size={17} /> Trésorerie</a>
           <a><ArrowUpRight size={17} /> Revenus</a>
           <a><ArrowDownLeft size={17} /> Dépenses</a>
+          <a className={view === "portfolio" ? styles.active : ""} onClick={() => setView("portfolio")} aria-current={view === "portfolio" ? "page" : undefined}>
+            <TrendingUp size={17} /> Portefeuille
+            {positions.length > 0 && <span className={styles.navCount}>{positions.length}</span>}
+          </a>
           <a><Target size={17} /> Budgets &amp; objectifs</a>
           <a className={view === "notes" ? styles.active : ""} onClick={() => setView("notes")} aria-current={view === "notes" ? "page" : undefined}>
             <NotebookPen size={17} /> Carnet de notes
@@ -374,9 +480,17 @@ export default function FinanceHome() {
             </div>
           </div>
           <div className={styles.crumb}>
-            EL-HADJ10 <span>/</span> <b>{view === "notes" ? "Carnet de notes" : "Vue générale"}</b>
+            EL-HADJ10 <span>/</span> <b>{view === "notes" ? "Carnet de notes" : view === "portfolio" ? "Portefeuille" : "Vue générale"}</b>
           </div>
           <div className={styles.topRight}>
+            <button
+              className={styles.themeToggle}
+              onClick={() => setView(view === "portfolio" ? "dashboard" : "portfolio")}
+              aria-label={view === "portfolio" ? "Retour à la vue générale" : "Ouvrir le portefeuille"}
+              title={view === "portfolio" ? "Vue générale" : "Portefeuille"}
+            >
+              {view === "portfolio" ? <LayoutDashboard size={18} /> : <TrendingUp size={18} />}
+            </button>
             <button
               className={styles.themeToggle}
               onClick={() => setView(view === "notes" ? "dashboard" : "notes")}
@@ -625,7 +739,7 @@ export default function FinanceHome() {
             </div>
           </section>
           </>
-          ) : (
+          ) : view === "notes" ? (
           <>
           <div className={styles.heading}>
             <div>
@@ -696,6 +810,151 @@ export default function FinanceHome() {
             )}
             <div className={styles.tableFoot}>
               <span>{noteRows.length} note{noteRows.length > 1 ? "s" : ""} affichée{noteRows.length > 1 ? "s" : ""}</span>
+              <span className={styles.storageNote}>Enregistré sur cet appareil</span>
+            </div>
+          </section>
+          </>
+          ) : (
+          <>
+          <div className={styles.heading}>
+            <div>
+              <div className={styles.kicker}>PORTEFEUILLE · {todayLabel.toUpperCase()}</div>
+              <h1>Vos participations,<br /><em>valorisées.</em></h1>
+              <p>Cours saisis à la main : aucun cours téléchargé, aucune connexion à un courtier.</p>
+            </div>
+            <div className={styles.headingButtons}>
+              <Button onClick={() => openPosition()}>
+                <Plus size={16} /> Nouvelle position
+              </Button>
+            </div>
+          </div>
+
+          <section className={styles.stats3}>
+            <article className={styles.balance}>
+              <div className={styles.statLabel}>
+                VALEUR DU PORTEFEUILLE <span><TrendingUp size={17} /></span>
+              </div>
+              <div className={styles.bigNumber}>
+                {fmtNum(portfolio.value)} <small>€</small>
+              </div>
+              <div className={styles.statChange}>
+                <small style={{ marginLeft: 0 }}>
+                  {positions.length} position{positions.length > 1 ? "s" : ""} suivie{positions.length > 1 ? "s" : ""}
+                </small>
+              </div>
+              <div className={styles.balanceFoot}>
+                <span>D'après les cours saisis</span>
+                <span>Au {fmtDate(todayISO())}</span>
+              </div>
+            </article>
+            <article className={styles.stat}>
+              <div className={styles.statLabel}>
+                COÛT INVESTI <span><Wallet size={17} /></span>
+              </div>
+              <div className={styles.number}>
+                {fmtNum(portfolio.cost)} <small>€</small>
+              </div>
+              <div className={styles.statChange}>
+                <small style={{ marginLeft: 0 }}>prix d'achat × quantité</small>
+              </div>
+            </article>
+            <article className={styles.stat}>
+              <div className={styles.statLabel}>
+                PLUS-VALUE LATENTE <span><ArrowUpRight size={17} /></span>
+              </div>
+              <div className={`${styles.number} ${portfolio.gain >= 0 ? styles.inAmount : styles.outAmount}`}>
+                {portfolio.gain >= 0 ? "+" : "−"} {fmtNum(Math.abs(portfolio.gain))} <small>€</small>
+              </div>
+              <div className={styles.statChange}>
+                {portfolio.gainPct === null ? (
+                  <small style={{ marginLeft: 0 }}>aucune position</small>
+                ) : (
+                  <small style={{ marginLeft: 0 }}>
+                    {portfolio.gainPct >= 0 ? "+" : "−"} {Math.abs(portfolio.gainPct).toFixed(1).replace(".", ",")} % sur le coût
+                  </small>
+                )}
+              </div>
+              <div className={styles.miniLine}>
+                <span style={{ width: `${portfolio.gainPct === null ? 0 : Math.max(0, Math.min(100, Math.abs(portfolio.gainPct)))}%` }} />
+              </div>
+            </article>
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.transactionHead}>
+              <div>
+                <div className={styles.kicker}>ACTIONS DÉTENUES</div>
+                <h2>Mes positions</h2>
+                <p>Quantité, prix d'achat et cours actuel — modifiables à tout moment.</p>
+              </div>
+              <div className={styles.tools}>
+                <Button variant="outline" onClick={() => openPosition()}>
+                  <Plus size={15} /> Ajouter
+                </Button>
+              </div>
+            </div>
+            {portfolio.rows.length === 0 ? (
+              <div className={styles.empty}>
+                <b>Aucune position suivie</b>
+                <p>Ajoutez Nvidia (NVDA) ou Anthropic (ANT), puis mettez le cours à jour quand vous le souhaitez.</p>
+                <Button onClick={() => openPosition()}><Plus size={15} /> Ajouter une position</Button>
+              </div>
+            ) : (
+              <div className={styles.positions}>
+                {portfolio.rows.map((position) => {
+                  const value = position.price * position.quantity;
+                  const cost = position.buyPrice * position.quantity;
+                  const gain = value - cost;
+                  const gainPct = cost > 0 ? (gain / cost) * 100 : null;
+                  return (
+                    <article key={position.id} className={styles.positionCard}>
+                      <div className={styles.positionTop}>
+                        <div className={styles.positionId}>
+                          <span className={styles.ticker}>{position.ticker || "—"}</span>
+                          <div>
+                            <b>{position.name}</b>
+                            <small>
+                              {fmtNum(position.quantity)} action{position.quantity > 1 ? "s" : ""} · achat du {fmtDate(position.buyDate)}
+                            </small>
+                          </div>
+                        </div>
+                        <div className={styles.positionActions}>
+                          <button
+                            className={styles.noteIcon}
+                            onClick={() => openPosition(position)}
+                            aria-label={`Modifier ${position.name}`}
+                            title="Modifier / mettre à jour le cours"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            className={styles.noteIcon}
+                            onClick={() => removePosition(position)}
+                            aria-label={`Supprimer ${position.name}`}
+                            title="Supprimer"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                      <div className={styles.positionFigures}>
+                        <div><span>COURS ACTUEL</span><b>{fmtNum(position.price)} €</b></div>
+                        <div><span>VALEUR</span><b>{fmtNum(value)} €</b></div>
+                        <div>
+                          <span>PLUS-VALUE</span>
+                          <b className={gain >= 0 ? styles.inAmount : styles.outAmount}>
+                            {gain >= 0 ? "+" : "−"} {fmtNum(Math.abs(gain))} €
+                            {gainPct !== null ? ` (${gainPct >= 0 ? "+" : "−"}${Math.abs(gainPct).toFixed(1).replace(".", ",")} %)` : ""}
+                          </b>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+            <div className={styles.tableFoot}>
+              <span>{portfolio.rows.length} position{portfolio.rows.length > 1 ? "s" : ""} · cours au {fmtDate(todayISO())}</span>
               <span className={styles.storageNote}>Enregistré sur cet appareil</span>
             </div>
           </section>
@@ -789,6 +1048,48 @@ export default function FinanceHome() {
             <div className={styles.modalActions}>
               <Button type="button" variant="outline" onClick={() => setShowNoteModal(false)}>Annuler</Button>
               <Button type="submit">Enregistrer la note</Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showPositionModal && (
+        <div className={styles.overlay} onClick={closePositionModal}>
+          <form className={styles.modal} onSubmit={savePosition} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.modalTop}>
+              <div>
+                <div className={styles.kicker}>PORTEFEUILLE</div>
+                <h2>{editingPosition ? "Modifier la position" : "Nouvelle position"}</h2>
+              </div>
+              <button type="button" onClick={closePositionModal} aria-label="Fermer">×</button>
+            </div>
+            <label>
+              Nom
+              <Input value={posName} onChange={(event) => setPosName(event.target.value)} placeholder="Ex. Nvidia" required />
+            </label>
+            <label>
+              Symbole
+              <Input value={posTicker} onChange={(event) => setPosTicker(event.target.value)} placeholder="Ex. NVDA" maxLength={8} />
+            </label>
+            <label>
+              Quantité
+              <Input value={posQty} onChange={(event) => setPosQty(event.target.value)} placeholder="Ex. 12" inputMode="decimal" required />
+            </label>
+            <label>
+              Prix d'achat (€)
+              <Input value={posBuy} onChange={(event) => setPosBuy(event.target.value)} placeholder="Ex. 178,40" inputMode="decimal" required />
+            </label>
+            <label>
+              Cours actuel (€)
+              <Input value={posPrice} onChange={(event) => setPosPrice(event.target.value)} placeholder="Ex. 196,20" inputMode="decimal" />
+            </label>
+            <label>
+              Date d'achat
+              <Input type="date" value={posDate} onChange={(event) => setPosDate(event.target.value)} />
+            </label>
+            <div className={styles.modalActions}>
+              <Button type="button" variant="outline" onClick={closePositionModal}>Annuler</Button>
+              <Button type="submit">{editingPosition ? "Enregistrer" : "Ajouter la position"}</Button>
             </div>
           </form>
         </div>
