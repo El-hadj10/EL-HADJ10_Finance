@@ -135,6 +135,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 EL-HADJ10-Finance.apk                 APK livrée
 README.md                             ce document
 CHANGELOG.md                          journal des versions
+ROADMAP-v3.0.md                       plan des cotations en direct (non commencé)
 LICENSE                               licence MIT
 .gitignore                            exclusions (dépendances, builds, clé de signature)
 backups/                              sauvegardes v1.0 (APK + sources)
