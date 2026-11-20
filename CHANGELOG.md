@@ -3,6 +3,25 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
+## [1.1.0] — 2026-11-20
+
+Aucun changement de comportement dans l'application : cette version installe l'outillage de
+livraison et rend la version de l'APK dépendante du tag.
+
+### Ajouté
+
+- Workflow `APK release` : compilation et signature de l'APK à chaque tag `v*`, contrôle de la
+  signature et de l'absence de la permission `INTERNET`, publication de l'APK et de son md5 dans la
+  release GitHub.
+- Workflow `Vérifications web` : `npm ci`, vérification des types (`tsc -b`) et compilation du bundle
+  sur chaque push et pull request.
+- Licence MIT, journal des modifications, description et topics du dépôt.
+
+### Modifié
+
+- `versionCode` / `versionName` sont déduits du tag (`vMAJEUR.MINEUR.CORRECTIF`) et transmis à Gradle
+  par `-PappVersionCode` / `-PappVersionName` ; les builds locaux gardent les valeurs par défaut.
+
 ## [1.0.0] — 2026-11-20
 
 Première version livrée : `com.elhadj10.finance`, `versionCode 1`.
