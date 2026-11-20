@@ -7,7 +7,8 @@ Pile : React 19 + TypeScript + Vite 6, emballé avec Capacitor 8 pour Android.
 
 ## Contenu
 
-- `pages/_index.tsx` — écran unique : état, calculs des totaux, graphique, formulaire d'opération.
+- `pages/_index.tsx` — écran principal : tableau de bord (totaux, graphique, opérations), portefeuille
+  d'actions (devise par position, compte de courtage, cours saisis à la main) et carnet de notes.
 - `pages/_index.module.css` — styles responsive (mobile < 900 px, paysage court) et retouches du thème sombre.
 - `components/FlowChart.tsx` — graphique en aire en SVG natif (courbe monotone, info-bulle tactile).
 - `components/LockScreen.tsx` — écran de verrouillage par empreinte et écran de démarrage.
@@ -24,6 +25,9 @@ Aucune donnée de démonstration : l'application démarre vide et n'affiche que 
 Tout est stocké localement dans le WebView :
 
 - `elhadj10.finance.operations.v1` — opérations (`id, name, detail, date, amount, kind, tag`).
+- `elhadj10.finance.notes.v1` — notes (`id, title, body, date, pinned`).
+- `elhadj10.finance.positions.v1` — positions (`id, ticker, broker, currency, name, quantity, buyPrice, buyDate, price`).
+- `elhadj10.finance.fx.v1` — taux « 1 $ = … € » saisi à la main, utilisé pour les totaux en euros.
 - `elhadj10.finance.theme` — `light` / `dark` (absente = préférence du système).
 
 ## Compilation

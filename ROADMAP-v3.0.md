@@ -1,6 +1,7 @@
 # Feuille de route — v3.0 : cotations en direct
 
-État au 20 novembre 2026 : **v2.2.0** livrée (vue Portefeuille, compte de courtage, devises).
+État au 20 novembre 2026 : **v2.2.0** livrée (vue Portefeuille, compte de courtage, devises) et
+tableau des versions du README désormais généré par la CI (job `Tableau des versions`).
 La v3.0 sera la première version à **ouvrir le réseau**. Rien n'est commencé : ce fichier évite de
 repartir de zéro le jour où on s'y met.
 
@@ -47,7 +48,8 @@ Réserves constatées le 20/11/2026 :
    permission réelle, et ajouter un `network_security_config` (cleartext interdit).
 2. **Garde-fou CI** — `.github/workflows/android-release.yml`, étape `Vérifier l'APK` (~ligne 127) :
    elle refuse aujourd'hui toute APK contenant `INTERNET`. À remplacer par un contrôle d'allowlist
-   d'hôtes et une vérification qu'aucune clé API en clair ne se trouve dans l'APK.
+   d'hôtes et une vérification qu'aucune clé API en clair ne se trouve dans l'APK. Le job
+   `Tableau des versions` n'a pas à bouger : il ne lit que l'API GitHub et ne compile rien.
 3. **Client de cotations** — nouveau `lib/quotes.ts` : `fetch` avec timeout, cache, erreurs typées,
    aucune dépendance ajoutée. Un seul appel par actualisation (`symbols=NVDA,ANT`).
 4. **Réglages** — champ de saisie de la clé, choix du fournisseur, bouton « Tester la connexion ».

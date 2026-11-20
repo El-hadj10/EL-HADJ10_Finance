@@ -136,6 +136,7 @@ EL-HADJ10-Finance.apk                 APK livrée
 README.md                             ce document
 CHANGELOG.md                          journal des versions
 ROADMAP-v3.0.md                       plan des cotations en direct (non commencé)
+scripts/update-versions.mjs           régénère le tableau des versions (API GitHub)
 LICENSE                               licence MIT
 .gitignore                            exclusions (dépendances, builds, clé de signature)
 backups/                              sauvegardes v1.0 (APK + sources)
@@ -241,6 +242,12 @@ depuis l'onglet **Actions** (`Run workflow`).
 des types (`tsc -b`) puis compilation du bundle Vite, sans signature ni APK — un push cassé est
 signalé avant même de taguer.
 
+Après chaque release publiée, le job **`Tableau des versions`** relance
+[`scripts/update-versions.mjs`](scripts/update-versions.mjs) et commite le `README.md` sur `main`
+uniquement si la section « Versions publiées » a bougé. Pour le relancer seul, sans compiler d'APK :
+**Actions → APK release → Run workflow**, puis cocher `tableau_seulement`. Sur un tag, cette coche est
+sans effet et le job suit la publication de la release.
+
 Les quatre secrets ci-dessous sont à créer **une seule fois** sur le dépôt — la clé privée n'est
 toujours pas committée :
 
@@ -272,6 +279,9 @@ La CI le régénère après chaque publication de release (job `Tableau des vers
 ```bash
 GH_TOKEN=$(gh auth token) node scripts/update-versions.mjs
 ```
+
+Sans terminal, la même régénération est disponible dans **Actions → APK release → Run workflow**
+avec l'option `tableau_seulement` cochée (aucun APK compilé, aucun tag requis).
 
 <!-- VERSIONS:DEBUT -->
 Tableau généré automatiquement depuis les releases GitHub : `GH_TOKEN=$(gh auth token) node scripts/update-versions.mjs`.

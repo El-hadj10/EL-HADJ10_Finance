@@ -3,6 +3,23 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+Documentation et outillage de livraison uniquement : aucun changement dans l'application.
+
+### Ajouté
+
+- `scripts/update-versions.mjs` : régénère le tableau « Versions publiées » du README depuis l'API
+  GitHub (date, taille de l'APK, `versionCode` déduit du tag, md5 lu dans `md5.txt`), le résumé de
+  chaque version venant du premier point de ce journal. Sans dépendance, Node 18+.
+- Job CI `Tableau des versions` : après chaque release, il régénère le tableau et ne commite que si
+  le README change. L'entrée `tableau_seulement` de `workflow_dispatch` le relance seul, sans APK.
+
+### Modifié
+
+- README §13 : le tableau n'est plus saisi à la main ; il est encadré par les marqueurs
+  `<!-- VERSIONS:DEBUT -->` / `<!-- VERSIONS:FIN -->` et inclut désormais les tags sans release.
+
 ## [2.2.0] — 2026-11-20
 
 ### Ajouté

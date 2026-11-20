@@ -39,7 +39,7 @@
 <td align="center" width="100%">
 <b>💰 EL-HADJ10 Finance</b><br/>
 <sub>Tableau de bord financier Android · APK signée 4,4 Mo · zéro serveur</sub><br/><br/>
-<img src="https://img.shields.io/badge/version-1.0-B99A54?style=flat-square&labelColor=0B2E21&label=version" />
+<img src="https://img.shields.io/badge/version-2.2-B99A54?style=flat-square&labelColor=0B2E21&label=version" />
 <img src="https://img.shields.io/badge/req%C3%AAtes_reseau-0-1B402C?style=flat-square&labelColor=0B2E21&label=r%C3%A9seau" />
 <img src="https://img.shields.io/badge/donn%C3%A9es-100%25_locales-D7BD7B?style=flat-square&labelColor=0B2E21&label=stockage" />
 <img src="https://img.shields.io/badge/BIOMETRIC_STRONG-FLAG__SECURE-B99A54?style=flat-square&labelColor=0B2E21&label=s%C3%A9curit%C3%A9" />
@@ -55,7 +55,7 @@ appeler le réseau. Verrou par empreinte natif, thème clair/sombre, polices emb
 
 | Élément | Détail |
 |---|---|
-| 📦 Paquet / Version | `com.elhadj10.finance` · v1.0 (`versionCode 1`) |
+| 📦 Paquet / Version | `com.elhadj10.finance` · v2.2 (`versionCode 20200`) |
 | 🧱 Pile | React 19 · TypeScript · Vite 6 · Capacitor 8 (WebView Android) |
 | 📐 Android | `minSdk 24` · `targetSdk 36` · JDK 17 |
 | ✍️ Signature | release, clé privée RSA 4096 · `CN=OUSMANE KONE` |
@@ -136,7 +136,7 @@ appeler le réseau. Verrou par empreinte natif, thème clair/sombre, polices emb
 
 | Projet | Description | Stack | Statut |
 |--------|-------------|-------|--------|
-| 💰 **EL-HADJ10 Finance** | Tableau de bord financier Android · opérations locales · graphique SVG maison · thème clair/sombre · verrou empreinte · APK release durcie | React 19 · TypeScript · Vite 6 · Capacitor 8 · Java | ![Livré](https://img.shields.io/badge/-Livr%C3%A9_APK-B99A54?style=flat-square) |
+| 💰 **EL-HADJ10 Finance** | Tableau de bord financier Android · opérations locales · portefeuille d'actions (€/$) · graphique SVG maison · thème clair/sombre · verrou empreinte · APK release durcie · releases CI signées | React 19 · TypeScript · Vite 6 · Capacitor 8 · Java | ![Livré](https://img.shields.io/badge/-Livr%C3%A9_APK-B99A54?style=flat-square) |
 | 🕸️ **[Nour-Net](https://github.com/El-hadj10/Nour-Net)** | Scan réseau défensif · Validation HTTP · Command Center WebSocket · Géolocalisation Leaflet · Tor/Privoxy | Python · FastAPI · BeautifulSoup4 · WebSocket | ![Active](https://img.shields.io/badge/-Actif-00cc66?style=flat-square) |
 | 🧠 **AI_Nour** | IA locale Mistral 7B · Agents autonomes (Search/Scrape/Analyze/Synthesis) · RAG · Mémoire persistante · Docker | Python · FastAPI · Ollama · Next.js 14 · Docker | ![Active](https://img.shields.io/badge/-Alpha-9900ff?style=flat-square) |
 | 📋 **E-constaline** | Plateforme de constat en ligne · App Android/iOS/Tablette · Backend upload photos · API assurances | Expo · React Native · Node.js · MongoDB · Vite | ![Active](https://img.shields.io/badge/-Dev-e94560?style=flat-square) |
@@ -268,7 +268,7 @@ appeler le réseau. Verrou par empreinte natif, thème clair/sombre, polices emb
 ## 💰 EL-HADJ10 Finance — Focus
 
 ```ts
-// EL-HADJ10 Finance — v1.0 · com.elhadj10.finance
+// EL-HADJ10 Finance — v2.2 · com.elhadj10.finance
 // React 19 + TypeScript + Vite 6  →  Capacitor 8  →  WebView Android
 
 interface Operation {
@@ -283,6 +283,9 @@ interface Operation {
 
 const storage = {
   operations: "elhadj10.finance.operations.v1", // localStorage, jamais transmis
+  notes: "elhadj10.finance.notes.v1",
+  positions: "elhadj10.finance.positions.v1",    // portefeuille : devise, courtier
+  fx: "elhadj10.finance.fx.v1",                  // taux 1 $ = … € saisi à la main
   theme: "elhadj10.finance.theme",              // absent = suit le système
 };
 
@@ -312,7 +315,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## 📡 Roadmap 2026
 
-- [x] **EL-HADJ10 Finance v1.0** — tableau de bord, graphique SVG, thème clair/sombre, verrou empreinte, APK release signée et durcie
+- [x] **EL-HADJ10 Finance v2.2** — tableau de bord, portefeuille d'actions (devises, compte de courtage), carnet de notes, thème clair/sombre, verrou empreinte, APK release signée et durcie
+- [x] **EL-HADJ10 Finance** — livraison automatisée par CI (tag → APK signée + md5) et tableau des versions généré depuis les releases
 - [x] L'Invisible v3.3 — Style & lisibilité · Univers & modales stylés · Deploy GitHub Actions → **[🌐 Live](https://el-hadj10.github.io/L-invisible-/)**
 - [x] Nour-Net v1 — Scan réseau + Command Center WebSocket
 - [x] AI_Nour Alpha — LLM local + Agents autonomes + RAG
