@@ -1,0 +1,205 @@
+# EL-HADJ10 — Finance
+
+Tableau de bord financier personnel, livré sous forme d'application Android (APK).
+Versions : **1.0** (`versionCode 1`) — paquet `com.elhadj10.finance`.
+
+---
+
+## 1. Installation sur le téléphone
+
+```bash
+adb install -r EL-HADJ10-Finance.apk
+```
+
+L'app s'ouvre sur l'écran de verrouillage : pose ton empreinte (ou utilise le code du téléphone)
+pour accéder au tableau de bord. Taille de l'APK : **4,4 Mo** (build *release*, signée avec la clé
+privée du projet `android/elhadj10-release.jks`).
+
+> Si l'ancienne APK de *debug* est encore installée, désinstalle-la d'abord — la signature a changé :
+> `adb uninstall com.elhadj10.finance`. La désinstallation efface les opérations locales (l'app est
+> livrée vide). Les mises à jour suivantes s'installent normalement avec `adb install -r`.
+
+---
+
+## 2. Ce que fait l'application
+
+Deux vues — tableau de bord et carnet de notes — alimentées **uniquement** par ce que vous saisissez.
+Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès réseau**
+(l'APK ne demande même pas la permission `INTERNET`).
+
+- **Vue générale** : bannière de marque, trésorerie disponible, revenus du mois, dépenses du mois,
+  résultat net et marge.
+- **Ajout d'opération** : libellé, montant, type (revenu/dépense), catégorie, date, détail facultatif.
+  Bouton « Nouvelle opération » et feuille modale en bas d'écran sur mobile.
+- **Flux financiers** : courbe des revenus sur 12 ou 6 mois, graduations automatiques
+  (0 / 2,5k / 5k / 7,5k / 10k…), info-bulle tactile indiquant le mois et le montant.
+- **Répartition des dépenses** : cumul par catégorie, avec pourcentages.
+- **Dernières opérations** : recherche, filtres Toutes / Revenus / Dépenses, suppression avec confirmation.
+- **Carnet de notes** : notes libres datées (titre + texte), épinglage (les notes épinglées remontent en tête),
+  recherche plein texte, filtres Toutes / Épinglées / Ce mois-ci, suppression avec confirmation.
+  Accessible par la barre latérale (« Carnet de notes », avec compteur) ou le bouton en haut à droite.
+- **Responsive** : cartes empilées et tableau transformé en fiches sous 900 px ; mode compact
+  pour un téléphone en paysage (hauteur ≤ 520 px). Inclut les zones sûres (encoche, barre de gestes).
+
+### Identité visuelle
+
+- Bannière `cover_finance` : WebP 1152 px sur téléphone, 1400 px sur grand écran (`srcset`).
+- Icône du lanceur : carré central du visuel (emblème EH10 + wordmark), masqué proprement en rond.
+- Écran de démarrage : fond vert `#0B2E21` avec le logo complet (Android 12+ et versions antérieures).
+- Palette : vert profond `#0B2E21` / `#1B402C` et or `#B99A54` / `#D7BD7B`.
+
+---
+
+## 3. Thème clair / sombre
+
+- Bouton lune/soleil dans la barre supérieure (mobile et bureau).
+- Au premier lancement, l'app suit la préférence du téléphone ; ensuite ton choix est mémorisé.
+- Le thème est appliqué **avant le premier rendu** (script inline dans `index.html`) : pas de flash blanc.
+- Les barres système (statut, navigation) et la couleur `theme-color` suivent le thème via `SystemBars`.
+
+---
+
+## 4. Déverrouillage par empreinte
+
+- Écran de verrouillage aux couleurs de la marque au lancement, invite biométrique déclenchée automatiquement.
+- Repli sur le **code de l'appareil** (`BIOMETRIC_STRONG | DEVICE_CREDENTIAL`) : jamais de blocage.
+- Revérification après **60 secondes** passées en arrière-plan.
+- Si aucune empreinte n'est enregistrée sur le téléphone, la protection se désactive d'elle-même.
+- Implémentation : plugin natif maison `BiometricAuthPlugin` (`androidx.biometric`, `BiometricPrompt`),
+  exposé à React par `lib/biometric.ts` via `registerPlugin`. Aucune dépendance JS tierce.
+- Point d'attention : `BiometricPrompt` manipule des fragments, l'invite **doit** être lancée sur le
+  thread principal (`activity.runOnUiThread`) — sinon l'app plante (`Must be called from main thread of fragment host`).
+
+---
+
+## 5. Données
+
+- Tout est stocké **localement sur l'appareil** (`localStorage` du WebView), jamais transmis.
+- Clés utilisées :
+  - `elhadj10.finance.operations.v1` — tableau JSON des opérations (`id, name, detail, date, amount, kind, tag`).
+  - `elhadj10.finance.notes.v1` — tableau JSON des notes (`id, title, body, date, pinned`).
+  - `elhadj10.finance.theme` — `"light"` ou `"dark"` (absente = suivre le système).
+- Aucune migration n'est nécessaire entre les versions : le format et les clés n'ont pas changé.
+- Ni sauvegarde cloud ni transfert d'appareil : `allowBackup=false` et règles d'exclusion
+  (`res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`).
+
+---
+
+## 6. Développement et compilation
+
+Pile : React 19 + TypeScript + Vite 6, emballé avec **Capacitor 8** (WebView Android).
+Android : `compileSdk`/`targetSdk` 36, `minSdk` 24.
+
+```bash
+cd EL-HADJ10-Finance
+
+# 1. dépendances et build web
+npm install
+npm run build                 # tsc -b && vite build
+
+# 2. copie du build web dans le projet Android
+npx cap sync android
+
+# 3. APK release signée
+cd android
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export ANDROID_HOME=$HOME/Android/Sdk
+./gradlew assembleRelease
+
+# 4. installation
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+- **JDK 17 obligatoire** : le JDK 25 présent par défaut fait échouer Gradle.
+- Sortie : `EL-HADJ10-Finance/android/app/build/outputs/apk/release/app-release.apk`.
+- La copie livrée à la racine (`EL-HADJ10-Finance.apk`) est identique à cette sortie.
+- Signature : `android/keystore.properties` (identifiants) + `android/elhadj10-release.jks`
+  (RSA 4096, alias `elhadj10`, validité 30 ans). **Sauvegarde ces deux fichiers** : sans eux, aucune
+  mise à jour ne pourra être installée par-dessus l'app existante.
+- `./gradlew assembleDebug` reste disponible pour le développement (clé de debug, débogage WebView actif).
+- Poids du JavaScript : **270 Ko** (85 Ko gzip), CSS 26 Ko. `recharts` a été retiré au profit du graphique
+  SVG maison `components/FlowChart.tsx` (courbe monotone, aire dorée, info-bulle tactile).
+
+---
+
+## 7. Structure
+
+```
+EL-HADJ10-Finance.apk                 APK livrée
+README.md                             ce document
+backups/                              sauvegardes v1.0 (APK + sources)
+images/cover_finance.png              visuel source fourni (1672×941)
+
+EL-HADJ10-Finance/
+├── pages/_index.tsx                  écran principal (tableau de bord + carnet)
+├── pages/_index.module.css           styles responsive + thème sombre
+├── components/FlowChart.tsx          graphique SVG sans dépendance
+├── components/LockScreen.tsx         écran de verrouillage + écran de démarrage
+├── components/{Button,Input,Badge}   composants de base
+├── lib/biometric.ts                   pont JS vers le plugin natif
+├── base.css                          palette clair/sombre, typographies, variables
+├── images/cover_finance*.webp        bannière (1152 px et 1400 px)
+└── android/
+    ├── keystore.properties            identifiants de la clé de signature
+    ├── elhadj10-release.jks           clé privée release (à sauvegarder)
+    └── app/src/main/
+        ├── java/com/elhadj10/finance/
+        │   ├── MainActivity.java      FLAG_SECURE + enregistrement du plugin biométrique
+        │   └── BiometricAuthPlugin.java  invite d'empreinte native
+        └── res/                       icônes, splash, styles
+            └── xml/backup_rules.xml   données exclues des sauvegardes
+```
+
+---
+
+## 8. Sauvegardes et retour arrière
+
+- `backups/EL-HADJ10-Finance-v1.0.apk` — version initiale (sans thème ni empreinte).
+- `backups/EL-HADJ10-Finance-source-v1.0.tar.gz` — sources correspondantes.
+
+```bash
+adb install -r backups/EL-HADJ10-Finance-v1.0.apk
+```
+
+Les opérations déjà saisies sont conservées (mêmes clés de stockage).
+
+---
+
+## 9. Limites connues
+
+- APK **release** non minifiée (`minifyEnabled false`, R8 laissé de côté pour éviter les régressions).
+  Le poids vient d'`androidx.biometric` et d'androidx.fragment.
+- Les polices DM Sans et Instrument Serif sont **embarquées** (woff2 locaux via `@fontsource`) :
+  aucun réseau nécessaire, rendu identique hors connexion.
+- `FLAG_SECURE` empêche aussi les captures d'écran volontaires (et l'enregistrement d'écran).
+- L'acceptation d'une empreinte réelle ne peut pas être automatisée : l'invite, l'écran de verrouillage
+  et le repli code ont été vérifiés, la validation finale se fait avec le doigt de l'utilisateur.
+- Le rendu a été validé sur un Galaxy S24 en portrait (≈384 px CSS) et en paysage (≈860 px) ;
+  pas de test sur tablette.
+
+---
+
+## 10. Sécurité
+
+Tests exécutés sur l'APK installée après durcissement :
+
+| Contrôle | Résultat |
+|---|---|
+| Permission `INTERNET` | absente de l'APK |
+| `allowBackup` | désactivé (`flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]`, plus de `ALLOW_BACKUP`) |
+| Signature | `CN=OUSMANE KONE` (clé privée), plus de `CN=Android Debug` |
+| `android:debuggable` | absent ; aucun socket `webview_devtools` exposé |
+| Captures d'écran / apps récentes | écran noir (`FLAG_SECURE`) |
+| Requêtes réseau de l'app | aucune — seules les ressources locales `https://localhost` |
+| Injection HTML/JS | aucune (`dangerouslySetInnerHTML`, `innerHTML`, `eval` absents) |
+| Composants exportés | activité du lanceur uniquement, `FileProvider` non exporté |
+| Stockage | `localStorage`, fichiers `0600` dans la sandbox, exclus des sauvegardes |
+| Polices | DM Sans et Instrument Serif chargées depuis les woff2 embarqués |
+
+Mesures appliquées : build release signée, `FLAG_SECURE` (`MainActivity.java`), `allowBackup="false"`
+avec `res/xml/backup_rules.xml` et `res/xml/data_extraction_rules.xml`, polices embarquées, permission
+`INTERNET` retirée (`tools:node="remove"`).
+
+Limites : le verrou protège l'affichage, pas le chiffrement du stockage — les données restent lisibles
+sur un appareil rooté. Garder le débogage USB désactivé en usage courant, et conserver la clé de
+signature hors du téléphone.

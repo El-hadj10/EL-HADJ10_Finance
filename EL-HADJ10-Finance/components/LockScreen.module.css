@@ -1,0 +1,15 @@
+.lock{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(32px + env(safe-area-inset-top,0px)) 22px calc(28px + env(safe-area-inset-bottom,0px));text-align:center;background:radial-gradient(120% 80% at 50% 0%,#1b402c 0%,#0b2e21 55%,#071d15 100%);color:#f2f5ef;z-index:200}
+.badge{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.badge b{display:block;font-size:12px;letter-spacing:2.4px;color:#f2f5ef}
+.badge span{display:block;font-size:8px;letter-spacing:1.7px;color:#a4b4a7;margin-top:3px}
+.mark{width:32px;height:32px;border:1px solid #b99a54;color:#d7bd7b;border-radius:50%;display:grid;place-items:center;font:italic 17px 'Instrument Serif',serif}
+.icon{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;color:#d7bd7b;background:#ffffff0f;border:1px solid #d7bd7b55;margin-top:18px;box-shadow:0 10px 30px #0006}
+.lock h1{font:30px/1.1 'Instrument Serif',serif;margin:6px 0 0;color:#f6f7f1}
+.lock p{font-size:13px;line-height:1.5;color:#b9c8bc;margin:0;max-width:30ch}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0 22px;margin-top:8px;border-radius:12px;border:1px solid #1b402c;background:#24583e;color:#fff;font:600 14px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 8px 22px #0005}
+.primary:disabled{opacity:.6}
+.hint{font-size:11px;line-height:1.5;color:#9fb2a4;min-height:16px;max-width:32ch}
+.footer{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:10px;color:#7f9487}
+
+.boot{position:fixed;inset:0;display:grid;place-items:center;background:#0b2e21}
+.bootMark{width:64px;height:64px;border:1px solid #b99a54;border-radius:50%;display:grid;place-items:center;color:#d7bd7b;font:italic 30px 'Instrument Serif',serif}

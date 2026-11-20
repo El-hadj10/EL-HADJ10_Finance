@@ -1,0 +1,11 @@
+{
+  "zod": "4.6.7",
+  "recharts": "3.10.1",
+  "superjson": "2.2.2",
+  "@radix-ui/react-slot": "^1.2.3",
+  "lucide-react": "^0.477.0",
+  "react": "^19.2.1",
+  "react-dom": "^19.2.1",
+  "@types/react": "^19.0.0",
+  "typescript": "^5.0.0"
+}

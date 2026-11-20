@@ -1,0 +1,32 @@
+# Dépendances
+node_modules/
+
+# Build web (Vite)
+dist/
+*.tsbuildinfo
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+EL-HADJ10-Finance/android/app/src/main/assets/public/
+EL-HADJ10-Finance/android/app/src/main/assets/capacitor.config.json
+EL-HADJ10-Finance/android/app/src/main/assets/capacitor.plugins.json
+EL-HADJ10-Finance/android/app/src/main/assets/capacitor-cordova-android-plugins/
+
+# Artefacts binaires (regénérés par le build)
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Secrets de signature : à sauvegarder hors dépôt (voir README, section 6)
+*.jks
+*.keystore
+keystore.properties
+
+# Divers
+.DS_Store
+*.log
