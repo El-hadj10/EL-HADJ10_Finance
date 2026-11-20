@@ -3,6 +3,14 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
+## [2.1.0] — 2026-11-20
+
+### Ajouté
+
+- Champ **compte de courtage** facultatif sur chaque position (Trade Republic, Bourse Direct, Degiro,
+  Interactive Brokers…), affiché sur la carte et conservé localement ; les positions existantes restent
+  valides, le champ est simplement vide.
+
 ## [2.0.0] — 2026-11-20
 
 ### Ajouté

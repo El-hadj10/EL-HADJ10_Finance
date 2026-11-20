@@ -14,7 +14,7 @@ import coverBannerNarrow from "../images/cover_finance-1152.webp";
 type Kind = "in" | "out";
 type Tx = { id: string; name: string; detail: string; date: string; amount: number; kind: Kind; tag: string };
 type Note = { id: string; title: string; body: string; date: string; pinned: boolean };
-type Position = { id: string; ticker: string; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
+type Position = { id: string; ticker: string; broker?: string; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
 
 const STORAGE_KEY = "elhadj10.finance.operations.v1";
 const NOTES_KEY = "elhadj10.finance.notes.v1";
@@ -88,6 +88,7 @@ function isPosition(value: unknown): value is Position {
     typeof p.buyPrice === "number" &&
     Number.isFinite(p.buyPrice) &&
     typeof p.buyDate === "string" &&
+    (p.broker === undefined || typeof p.broker === "string") &&
     typeof p.price === "number" &&
     Number.isFinite(p.price)
   );
@@ -129,6 +130,7 @@ export default function FinanceHome() {
   const [showPositionModal, setShowPositionModal] = useState(false);
   const [editingPosition, setEditingPosition] = useState<string | null>(null);
   const [posTicker, setPosTicker] = useState("");
+  const [posBroker, setPosBroker] = useState("");
   const [posName, setPosName] = useState("");
   const [posQty, setPosQty] = useState("");
   const [posBuy, setPosBuy] = useState("");
@@ -376,6 +378,7 @@ export default function FinanceHome() {
   function openPosition(position?: Position) {
     setEditingPosition(position?.id ?? null);
     setPosTicker(position?.ticker ?? "");
+    setPosBroker(position?.broker ?? "");
     setPosName(position?.name ?? "");
     setPosQty(position ? String(position.quantity).replace(".", ",") : "");
     setPosBuy(position ? String(position.buyPrice).replace(".", ",") : "");
@@ -388,6 +391,7 @@ export default function FinanceHome() {
     setShowPositionModal(false);
     setEditingPosition(null);
     setPosTicker("");
+    setPosBroker("");
     setPosName("");
     setPosQty("");
     setPosBuy("");
@@ -405,6 +409,7 @@ export default function FinanceHome() {
     const entry: Position = {
       id: editingPosition ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       ticker: posTicker.trim().toUpperCase(),
+      broker: posBroker.trim(),
       name: posName.trim(),
       quantity,
       buyPrice,
@@ -914,6 +919,7 @@ export default function FinanceHome() {
                           <div>
                             <b>{position.name}</b>
                             <small>
+                              {position.broker ? `${position.broker} · ` : ""}
                               {fmtNum(position.quantity)} action{position.quantity > 1 ? "s" : ""} · achat du {fmtDate(position.buyDate)}
                             </small>
                           </div>
@@ -1070,6 +1076,10 @@ export default function FinanceHome() {
             <label>
               Symbole
               <Input value={posTicker} onChange={(event) => setPosTicker(event.target.value)} placeholder="Ex. NVDA" maxLength={8} />
+            </label>
+            <label>
+              Compte de courtage (optionnel)
+              <Input value={posBroker} onChange={(event) => setPosBroker(event.target.value)} placeholder="Ex. Trade Republic" maxLength={32} />
             </label>
             <label>
               Quantité

@@ -1,7 +1,7 @@
 # EL-HADJ10 — Finance
 
 Tableau de bord financier personnel, livré sous forme d'application Android (APK).
-Versions : **2.0** (`versionCode 20000`) — paquet `com.elhadj10.finance`.
+Versions : **2.1** (`versionCode 20100`) — paquet `com.elhadj10.finance`.
 
 ---
 
@@ -38,9 +38,10 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
 - **Carnet de notes** : notes libres datées (titre + texte), épinglage (les notes épinglées remontent en tête),
   recherche plein texte, filtres Toutes / Épinglées / Ce mois-ci, suppression avec confirmation.
   Accessible par la barre latérale (« Carnet de notes », avec compteur) ou le bouton en haut à droite.
-- **Portefeuille** : positions d'actions (libellé, symbole type `NVDA` ou `ANT`, quantité, prix d'achat,
-  date, cours actuel **saisi à la main**), avec valeur du portefeuille, coût investi et plus-value
-  latente en euros et en pourcentage. Aucun cours n'est téléchargé : l'app reste hors réseau.
+- **Portefeuille** : positions d'actions (libellé, symbole type `NVDA` ou `ANT`, **compte de courtage**
+  facultatif, quantité, prix d'achat, date, cours actuel **saisi à la main**), avec valeur du portefeuille,
+  coût investi et plus-value latente en euros et en pourcentage. Aucun cours n'est téléchargé : l'app
+  reste hors réseau.
 - **Responsive** : cartes empilées et tableau transformé en fiches sous 900 px ; mode compact
   pour un téléphone en paysage (hauteur ≤ 520 px). Inclut les zones sûres (encoche, barre de gestes).
 
@@ -81,7 +82,7 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
 - Clés utilisées :
   - `elhadj10.finance.operations.v1` — tableau JSON des opérations (`id, name, detail, date, amount, kind, tag`).
   - `elhadj10.finance.notes.v1` — tableau JSON des notes (`id, title, body, date, pinned`).
-  - `elhadj10.finance.positions.v1` — tableau JSON des positions (`id, ticker, name, quantity, buyPrice, buyDate, price`).
+  - `elhadj10.finance.positions.v1` — tableau JSON des positions (`id, ticker, broker, name, quantity, buyPrice, buyDate, price`).
   - `elhadj10.finance.theme` — `"light"` ou `"dark"` (absente = suivre le système).
 - Aucune migration n'est nécessaire entre les versions : le format et les clés n'ont pas changé.
 - Ni sauvegarde cloud ni transfert d'appareil : `allowBackup=false` et règles d'exclusion
