@@ -117,7 +117,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   (RSA 4096, alias `elhadj10`, validité 30 ans). **Sauvegarde ces deux fichiers** : sans eux, aucune
   mise à jour ne pourra être installée par-dessus l'app existante.
 - `./gradlew assembleDebug` reste disponible pour le développement (clé de debug, débogage WebView actif).
-- Poids du JavaScript : **270 Ko** (85 Ko gzip), CSS 26 Ko. `recharts` a été retiré au profit du graphique
+- Poids du JavaScript : **277 Ko** (87 Ko gzip), CSS 30 Ko. `recharts` a été retiré au profit du graphique
   SVG maison `components/FlowChart.tsx` (courbe monotone, aire dorée, info-bulle tactile).
 
 ---
@@ -127,6 +127,9 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 EL-HADJ10-Finance.apk                 APK livrée
 README.md                             ce document
+CHANGELOG.md                          journal des versions
+LICENSE                               licence MIT
+.gitignore                            exclusions (dépendances, builds, clé de signature)
 backups/                              sauvegardes v1.0 (APK + sources)
 images/cover_finance.png              visuel source fourni (1672×941)
 
@@ -203,3 +206,17 @@ avec `res/xml/backup_rules.xml` et `res/xml/data_extraction_rules.xml`, polices 
 Limites : le verrou protège l'affichage, pas le chiffrement du stockage — les données restent lisibles
 sur un appareil rooté. Garder le débogage USB désactivé en usage courant, et conserver la clé de
 signature hors du téléphone.
+
+---
+
+## 11. Licence
+
+Code publié sous licence **MIT** — voir [`LICENSE`](LICENSE).
+Copyright © 2026 OUSMANE KONE (El-hadj10).
+
+En clair : utilisation, modification et redistribution autorisées, y compris à des fins commerciales,
+à condition de conserver l'avis de copyright et le texte de la licence. Le logiciel est fourni
+« en l'état », sans garantie d'aucune sorte.
+
+Les dépendances tierces embarquées (React, Capacitor, `androidx.biometric`, `androidx.fragment`,
+polices DM Sans et Instrument Serif) restent sous leurs licences respectives.
