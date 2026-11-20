@@ -278,7 +278,7 @@ Tableau généré automatiquement depuis les releases GitHub : `GH_TOKEN=$(gh au
 
 | Version | Publiée le (UTC) | `versionCode` | Taille de l'APK | md5 | Contenu (CHANGELOG) |
 |---|---|---|---|---|---|
-| [v2.2.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.2.0) | 20/11/2026 20:01 | 20200 | 4 628 956 o | `00000000000000000000000000000000` | Devise par position (€ ou $) : chaque ligne garde ses prix dans sa devise, et les totaux d… |
+| [v2.2.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.2.0) | 20/11/2026 20:01 | 20200 | 4 628 956 o | `891cce2bff7b89eab10834909a0fe24d` | Devise par position (€ ou $) : chaque ligne garde ses prix dans sa devise, et les totaux d… |
 | [v2.1.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.1.0) | 20/11/2026 19:55 | 20100 | 4 628 576 o | `c993108cc9a18ccab89c615b3dba655a` | Champ compte de courtage facultatif sur chaque position (Trade Republic, Bourse Direct, De… |
 | [v2.0.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.0.0) | 20/11/2026 19:50 | 20000 | 4 628 476 o | `5d79fe2103ae1b17772661226090a8aa` | Vue Portefeuille : positions d'actions (nom, symbole NVDA / ANT, quantité, prix d'achat, d… |
 | [v1.1.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v1.1.0) | 20/11/2026 19:35 | 10100 | 4 626 400 o | `7b0b9e9d624f2dd706344d855f618b13` | Workflow APK release : compilation et signature de l'APK à chaque tag v*, contrôle de la s… |
