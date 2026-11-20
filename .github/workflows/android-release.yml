@@ -7,6 +7,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tableau_seulement:
+        description: "Regénérer seulement le tableau des versions (aucun APK)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -14,6 +19,7 @@ permissions:
 jobs:
   release-apk:
     name: APK release (${{ github.ref_name }})
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.tableau_seulement) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -169,7 +175,8 @@ jobs:
   sync-readme:
     name: Tableau des versions
     needs: release-apk
-    if: startsWith(github.ref, 'refs/tags/')
+    # Sur un tag : après publication de la release. À la main : seul, sans compiler d'APK.
+    if: ${{ always() && (startsWith(github.ref, 'refs/tags/') || inputs.tableau_seulement) && (github.event_name == 'workflow_dispatch' || needs.release-apk.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
