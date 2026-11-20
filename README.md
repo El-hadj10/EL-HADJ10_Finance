@@ -220,3 +220,27 @@ En clair : utilisation, modification et redistribution autorisées, y compris à
 
 Les dépendances tierces embarquées (React, Capacitor, `androidx.biometric`, `androidx.fragment`,
 polices DM Sans et Instrument Serif) restent sous leurs licences respectives.
+
+---
+
+## 12. Compilation automatique (GitHub Actions)
+
+`.github/workflows/android-release.yml` compile et signe l'APK release à chaque tag `v*`, vérifie sa
+signature et l'attache à la release GitHub avec son empreinte md5. Déclenchement manuel possible
+depuis l'onglet **Actions** (`Run workflow`).
+
+Les quatre secrets ci-dessous sont à créer **une seule fois** sur le dépôt — la clé privée n'est
+toujours pas committée :
+
+```bash
+cd EL-HADJ10-Finance/android
+base64 -w0 elhadj10-release.jks | gh secret set KEYSTORE_BASE64 --repo El-hadj10/EL-HADJ10_Finance
+gh secret set KEYSTORE_PASSWORD --repo El-hadj10/EL-HADJ10_Finance   # storePassword
+gh secret set KEY_ALIAS         --repo El-hadj10/EL-HADJ10_Finance   # elhadj10
+gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPassword
+```
+
+- Le workflow **échoue volontairement** si un secret manque, plutôt que de produire une APK non signée.
+- Il refuse aussi le build si la permission `INTERNET` réapparaît dans le manifeste.
+- `versionCode` / `versionName` restent dans `android/app/build.gradle` : à incrémenter **avant** de
+  pousser le tag, sinon l'APK compilée portera encore la version précédente.
