@@ -1,7 +1,7 @@
 # EL-HADJ10 — Finance
 
 Tableau de bord financier personnel, livré sous forme d'application Android (APK).
-Versions : **2.1** (`versionCode 20100`) — paquet `com.elhadj10.finance`.
+Versions : **2.2** (`versionCode 20200`) — paquet `com.elhadj10.finance`.
 
 ---
 
@@ -39,9 +39,10 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
   recherche plein texte, filtres Toutes / Épinglées / Ce mois-ci, suppression avec confirmation.
   Accessible par la barre latérale (« Carnet de notes », avec compteur) ou le bouton en haut à droite.
 - **Portefeuille** : positions d'actions (libellé, symbole type `NVDA` ou `ANT`, **compte de courtage**
-  facultatif, quantité, prix d'achat, date, cours actuel **saisi à la main**), avec valeur du portefeuille,
-  coût investi et plus-value latente en euros et en pourcentage. Aucun cours n'est téléchargé : l'app
-  reste hors réseau.
+  facultatif, **devise € ou $**, quantité, prix d'achat, date, cours actuel **saisi à la main**), avec
+  valeur du portefeuille, coût investi et plus-value latente en euros et en pourcentage. Les lignes en
+  dollars sont converties avec le taux « 1 $ = … € » saisi en haut du portefeuille. Aucun cours ni taux
+  n'est téléchargé : l'app reste hors réseau.
 - **Responsive** : cartes empilées et tableau transformé en fiches sous 900 px ; mode compact
   pour un téléphone en paysage (hauteur ≤ 520 px). Inclut les zones sûres (encoche, barre de gestes).
 
@@ -82,7 +83,8 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
 - Clés utilisées :
   - `elhadj10.finance.operations.v1` — tableau JSON des opérations (`id, name, detail, date, amount, kind, tag`).
   - `elhadj10.finance.notes.v1` — tableau JSON des notes (`id, title, body, date, pinned`).
-  - `elhadj10.finance.positions.v1` — tableau JSON des positions (`id, ticker, broker, name, quantity, buyPrice, buyDate, price`).
+  - `elhadj10.finance.positions.v1` — tableau JSON des positions (`id, ticker, broker, currency, name, quantity, buyPrice, buyDate, price`).
+  - `elhadj10.finance.fx.v1` — taux de conversion dollar → euro saisi à la main (nombre décimal, ex. `0.92`).
   - `elhadj10.finance.theme` — `"light"` ou `"dark"` (absente = suivre le système).
 - Aucune migration n'est nécessaire entre les versions : le format et les clés n'ont pas changé.
 - Ni sauvegarde cloud ni transfert d'appareil : `allowBackup=false` et règles d'exclusion

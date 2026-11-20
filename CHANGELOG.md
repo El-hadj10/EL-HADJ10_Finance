@@ -3,6 +3,15 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
+## [2.2.0] — 2026-11-20
+
+### Ajouté
+
+- **Devise par position** (€ ou $) : chaque ligne garde ses prix dans sa devise, et les totaux du
+  portefeuille sont ramenés en euros.
+- Champ **taux de change** « 1 $ = … € » dans l'en-tête du portefeuille, saisi à la main et mémorisé
+  (`elhadj10.finance.fx.v1`) ; aucune cotation téléchargée.
+
 ## [2.1.0] — 2026-11-20
 
 ### Ajouté

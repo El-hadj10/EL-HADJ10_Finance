@@ -14,11 +14,13 @@ import coverBannerNarrow from "../images/cover_finance-1152.webp";
 type Kind = "in" | "out";
 type Tx = { id: string; name: string; detail: string; date: string; amount: number; kind: Kind; tag: string };
 type Note = { id: string; title: string; body: string; date: string; pinned: boolean };
-type Position = { id: string; ticker: string; broker?: string; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
+type Currency = "EUR" | "USD";
+type Position = { id: string; ticker: string; broker?: string; currency?: Currency; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
 
 const STORAGE_KEY = "elhadj10.finance.operations.v1";
 const NOTES_KEY = "elhadj10.finance.notes.v1";
 const POSITIONS_KEY = "elhadj10.finance.positions.v1";
+const FX_KEY = "elhadj10.finance.fx.v1";
 const THEME_KEY = "elhadj10.finance.theme";
 type Theme = "light" | "dark";
 
@@ -42,6 +44,16 @@ const fmtDate = (iso: string) => {
 };
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const parseAmount = (raw: string) => Number(raw.replace(/\s/g, "").replace(",", "."));
+const symbolOf = (currency: Currency) => (currency === "USD" ? "$" : "€");
+
+function loadRate(): string {
+  try {
+    const raw = localStorage.getItem(FX_KEY);
+    return raw && parseAmount(raw) > 0 ? raw : "1";
+  } catch {
+    return "1";
+  }
+}
 const monthKey = (iso: string) => iso.slice(0, 7);
 
 function isTx(value: unknown): value is Tx {
@@ -89,6 +101,7 @@ function isPosition(value: unknown): value is Position {
     Number.isFinite(p.buyPrice) &&
     typeof p.buyDate === "string" &&
     (p.broker === undefined || typeof p.broker === "string") &&
+    (p.currency === undefined || p.currency === "EUR" || p.currency === "USD") &&
     typeof p.price === "number" &&
     Number.isFinite(p.price)
   );
@@ -131,6 +144,8 @@ export default function FinanceHome() {
   const [editingPosition, setEditingPosition] = useState<string | null>(null);
   const [posTicker, setPosTicker] = useState("");
   const [posBroker, setPosBroker] = useState("");
+  const [posCurrency, setPosCurrency] = useState<Currency>("EUR");
+  const [fxInput, setFxInput] = useState(() => loadRate());
   const [posName, setPosName] = useState("");
   const [posQty, setPosQty] = useState("");
   const [posBuy, setPosBuy] = useState("");
@@ -212,6 +227,14 @@ export default function FinanceHome() {
       /* stockage indisponible : le portefeuille reste en mémoire */
     }
   }, [positions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FX_KEY, fxInput);
+    } catch {
+      /* stockage indisponible : le taux reste en mémoire */
+    }
+  }, [fxInput]);
 
   const totals = useMemo(() => {
     const income = transactions.filter((t) => t.kind === "in").reduce((sum, t) => sum + t.amount, 0);
@@ -309,12 +332,19 @@ export default function FinanceHome() {
 
   const pinnedCount = notes.filter((note) => note.pinned).length;
 
+  const usdRate = useMemo(() => {
+    const parsed = parseAmount(fxInput);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+  }, [fxInput]);
+
+  const toEur = (amount: number, currency?: Currency) => (currency === "USD" ? amount * usdRate : amount);
+
   const portfolio = useMemo(() => {
-    const rows = [...positions].sort((a, b) => b.price * b.quantity - a.price * a.quantity);
-    const cost = rows.reduce((sum, p) => sum + p.buyPrice * p.quantity, 0);
-    const value = rows.reduce((sum, p) => sum + p.price * p.quantity, 0);
+    const rows = [...positions].sort((a, b) => toEur(b.price * b.quantity, b.currency) - toEur(a.price * a.quantity, a.currency));
+    const cost = rows.reduce((sum, p) => sum + toEur(p.buyPrice * p.quantity, p.currency), 0);
+    const value = rows.reduce((sum, p) => sum + toEur(p.price * p.quantity, p.currency), 0);
     return { rows, cost, value, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : null };
-  }, [positions]);
+  }, [positions, usdRate]);
 
   function addTransaction(event: React.FormEvent) {
     event.preventDefault();
@@ -379,6 +409,7 @@ export default function FinanceHome() {
     setEditingPosition(position?.id ?? null);
     setPosTicker(position?.ticker ?? "");
     setPosBroker(position?.broker ?? "");
+    setPosCurrency(position?.currency ?? "EUR");
     setPosName(position?.name ?? "");
     setPosQty(position ? String(position.quantity).replace(".", ",") : "");
     setPosBuy(position ? String(position.buyPrice).replace(".", ",") : "");
@@ -392,6 +423,7 @@ export default function FinanceHome() {
     setEditingPosition(null);
     setPosTicker("");
     setPosBroker("");
+    setPosCurrency("EUR");
     setPosName("");
     setPosQty("");
     setPosBuy("");
@@ -410,6 +442,7 @@ export default function FinanceHome() {
       id: editingPosition ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       ticker: posTicker.trim().toUpperCase(),
       broker: posBroker.trim(),
+      currency: posCurrency,
       name: posName.trim(),
       quantity,
       buyPrice,
@@ -893,6 +926,11 @@ export default function FinanceHome() {
                 <p>Quantité, prix d'achat et cours actuel — modifiables à tout moment.</p>
               </div>
               <div className={styles.tools}>
+                <div className={styles.fx}>
+                  <span>1 $ =</span>
+                  <Input value={fxInput} onChange={(event) => setFxInput(event.target.value)} inputMode="decimal" placeholder="0,92" aria-label="Taux de change dollar vers euro" />
+                  <span>€</span>
+                </div>
                 <Button variant="outline" onClick={() => openPosition()}>
                   <Plus size={15} /> Ajouter
                 </Button>
@@ -907,8 +945,9 @@ export default function FinanceHome() {
             ) : (
               <div className={styles.positions}>
                 {portfolio.rows.map((position) => {
-                  const value = position.price * position.quantity;
-                  const cost = position.buyPrice * position.quantity;
+                  const currency = position.currency ?? "EUR";
+                  const value = toEur(position.price * position.quantity, currency);
+                  const cost = toEur(position.buyPrice * position.quantity, currency);
                   const gain = value - cost;
                   const gainPct = cost > 0 ? (gain / cost) * 100 : null;
                   return (
@@ -944,7 +983,7 @@ export default function FinanceHome() {
                         </div>
                       </div>
                       <div className={styles.positionFigures}>
-                        <div><span>COURS ACTUEL</span><b>{fmtNum(position.price)} €</b></div>
+                        <div><span>COURS ACTUEL</span><b>{fmtNum(position.price)} {symbolOf(currency)}</b></div>
                         <div><span>VALEUR</span><b>{fmtNum(value)} €</b></div>
                         <div>
                           <span>PLUS-VALUE</span>
@@ -1086,12 +1125,19 @@ export default function FinanceHome() {
               <Input value={posQty} onChange={(event) => setPosQty(event.target.value)} placeholder="Ex. 12" inputMode="decimal" required />
             </label>
             <label>
-              Prix d'achat (€)
-              <Input value={posBuy} onChange={(event) => setPosBuy(event.target.value)} placeholder="Ex. 178,40" inputMode="decimal" required />
+              Devise
+              <select value={posCurrency} onChange={(event) => setPosCurrency(event.target.value as Currency)}>
+                <option value="EUR">Euro (€)</option>
+                <option value="USD">Dollar ($)</option>
+              </select>
             </label>
             <label>
-              Cours actuel (€)
-              <Input value={posPrice} onChange={(event) => setPosPrice(event.target.value)} placeholder="Ex. 196,20" inputMode="decimal" />
+              Prix d'achat ({symbolOf(posCurrency)})
+              <Input value={posBuy} onChange={(event) => setPosBuy(event.target.value)} placeholder={posCurrency === "USD" ? "Ex. 186,40" : "Ex. 178,40"} inputMode="decimal" required />
+            </label>
+            <label>
+              Cours actuel ({symbolOf(posCurrency)})
+              <Input value={posPrice} onChange={(event) => setPosPrice(event.target.value)} placeholder={posCurrency === "USD" ? "Ex. 196,20" : "Ex. 188,60"} inputMode="decimal" />
             </label>
             <label>
               Date d'achat
