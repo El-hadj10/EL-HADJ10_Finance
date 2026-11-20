@@ -259,4 +259,24 @@ gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPasswo
   `vMAJEUR.MINEUR.CORRECTIF` avec mineur et correctif < 100 ; un tag mal formé fait échouer le
   workflow, et le manifeste de l'APK est contrôlé contre le tag avant publication.
 - Hors tag (build local, `workflow_dispatch` sur une branche), les valeurs par défaut de
-  `android/app/build.gradle` (1 / « 1.0 ») s'appliquent : la compilation locale ne change pas.
+  `android/app/build.gradle` (2.2.0 / 20200) s'appliquent : la compilation locale ne change pas.
+
+---
+
+## 13. Versions publiées
+
+Chaque tag `v*` déclenche la CI, qui attache l'APK signée et son `md5.txt` à une release GitHub.
+Le `versionCode` suit `majeur × 10 000 + mineur × 100 + correctif`.
+
+| Version | Publiée le (UTC) | `versionCode` | Taille de l'APK | md5 | Contenu |
+|---|---|---|---|---|---|
+| [v2.2.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.2.0) | 20/11/2026 20:01 | 20200 | 4 628 956 o | `891cce2bff7b89eab10834909a0fe24d` | devise € / $ par position, taux USD/EUR |
+| [v2.1.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.1.0) | 20/11/2026 19:55 | 20100 | 4 628 576 o | `c993108cc9a18ccab89c615b3dba655a` | compte de courtage sur les positions |
+| [v2.0.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.0.0) | 20/11/2026 19:50 | 20000 | 4 628 476 o | `5d79fe2103ae1b17772661226090a8aa` | vue Portefeuille (cours saisis à la main) |
+| [v1.1.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v1.1.0) | 20/11/2026 19:35 | 10100 | 4 626 400 o | `7b0b9e9d624f2dd706344d855f618b13` | CI de release signée, licence, version déduite du tag |
+| v1.0.0 (tag seul) ¹ | 20/11/2026 19:13 | 1 | 4 626 404 o | `a03ac309b4b7e6c3f73a1b93d238eba9` | version initiale (tableau de bord, thème, biométrie, carnet) |
+
+¹ Le tag `v1.0.0` précède la mise en place du workflow : aucune release GitHub ne lui est attachée.
+L'empreinte est celle de l'APK livrée à la racine du dépôt (`EL-HADJ10-Finance.apk`).
+Toutes ces APK partagent la même clé de signature (`CN=OUSMANE KONE`, SHA-256 `3d49acb1…`) :
+elles s'installent les unes par-dessus les autres, dans l'ordre des `versionCode`.
