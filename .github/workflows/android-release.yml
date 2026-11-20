@@ -22,6 +22,39 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
 
+      - name: Déduire la version du tag
+        id: version
+        working-directory: ${{ github.workspace }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" != v* ]]; then
+            echo "Pas un tag de version ($GITHUB_REF_NAME) : valeurs de build.gradle conservées."
+            echo "args=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)([-+].*)?$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME invalide : format attendu vMAJEUR.MINEUR.CORRECTIF (ex. v1.1.0)."
+            exit 1
+          fi
+          MAJOR=$((10#${BASH_REMATCH[1]}))
+          MINOR=$((10#${BASH_REMATCH[2]}))
+          PATCH=$((10#${BASH_REMATCH[3]}))
+          if [ "$MINOR" -gt 99 ] || [ "$PATCH" -gt 99 ]; then
+            echo "::error::Tag $GITHUB_REF_NAME hors barème : mineur et correctif doivent rester sous 100."
+            exit 1
+          fi
+          CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+          if [ "$CODE" -lt 1 ] || [ "$CODE" -gt 2100000000 ]; then
+            echo "::error::versionCode $CODE hors limites Android pour le tag $GITHUB_REF_NAME."
+            exit 1
+          fi
+          {
+            echo "name=$VERSION"
+            echo "code=$CODE"
+            echo "args=-PappVersionName=$VERSION -PappVersionCode=$CODE"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tag $GITHUB_REF_NAME → versionName $VERSION, versionCode $CODE"
+
       - name: Installer Node.js
         uses: actions/setup-node@v4
         with:
@@ -68,16 +101,28 @@ jobs:
 
       - name: Compiler l'APK release
         working-directory: EL-HADJ10-Finance/android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: ./gradlew assembleRelease ${{ steps.version.outputs.args }} --no-daemon --stacktrace
 
       - name: Vérifier l'APK
         working-directory: EL-HADJ10-Finance/android
+        env:
+          EXPECTED_VERSION_NAME: ${{ steps.version.outputs.name }}
+          EXPECTED_VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK" || { echo "::error::APK absente de $APK"; exit 1; }
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           echo "build-tools : $BUILD_TOOLS"
           echo "taille      : $(stat -c%s "$APK") octets"
+          BADGING=$("$BUILD_TOOLS/aapt" dump badging "$APK" | head -1)
+          echo "manifeste   : $BADGING"
+          if [ -n "$EXPECTED_VERSION_NAME" ]; then
+            echo "$BADGING" | grep -q "versionName='$EXPECTED_VERSION_NAME'" \
+              || { echo "::error::versionName inattendu, attendu $EXPECTED_VERSION_NAME."; exit 1; }
+            echo "$BADGING" | grep -q "versionCode='$EXPECTED_VERSION_CODE'" \
+              || { echo "::error::versionCode inattendu, attendu $EXPECTED_VERSION_CODE."; exit 1; }
+            echo "Version du manifeste : conforme au tag."
+          fi
           "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | head -3
           if "$BUILD_TOOLS/aapt" dump permissions "$APK" | grep -q 'android.permission.INTERNET'; then
             echo "::error::La permission INTERNET est réapparue dans l'APK."

@@ -1,0 +1,48 @@
+name: Vérifications web
+
+# Filet de sécurité à chaque push : types TypeScript et bundle Vite.
+# Aucune signature, aucune APK — le build Android reste dans android-release.yml.
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verif-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-et-build:
+    name: Typecheck et build web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: EL-HADJ10-Finance
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: EL-HADJ10-Finance/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier les types
+        run: npx tsc -b --pretty false
+
+      - name: Compiler le bundle web
+        run: npm run build
+
+      - name: Résumer la taille du bundle
+        run: |
+          du -sh dist
+          ls -l dist/assets | head -5

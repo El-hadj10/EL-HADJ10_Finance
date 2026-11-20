@@ -229,6 +229,10 @@ polices DM Sans et Instrument Serif) restent sous leurs licences respectives.
 signature et l'attache à la release GitHub avec son empreinte md5. Déclenchement manuel possible
 depuis l'onglet **Actions** (`Run workflow`).
 
+`.github/workflows/web-check.yml` tourne à chaque `push` et `pull_request` : `npm ci`, vérification
+des types (`tsc -b`) puis compilation du bundle Vite, sans signature ni APK — un push cassé est
+signalé avant même de taguer.
+
 Les quatre secrets ci-dessous sont à créer **une seule fois** sur le dépôt — la clé privée n'est
 toujours pas committée :
 
@@ -242,5 +246,9 @@ gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPasswo
 
 - Le workflow **échoue volontairement** si un secret manque, plutôt que de produire une APK non signée.
 - Il refuse aussi le build si la permission `INTERNET` réapparaît dans le manifeste.
-- `versionCode` / `versionName` restent dans `android/app/build.gradle` : à incrémenter **avant** de
-  pousser le tag, sinon l'APK compilée portera encore la version précédente.
+- `versionCode` / `versionName` sont **déduits du tag** : `v1.2.3` donne `versionName 1.2.3` et
+  `versionCode 10203` (majeur × 10 000 + mineur × 100 + correctif). Le format imposé est
+  `vMAJEUR.MINEUR.CORRECTIF` avec mineur et correctif < 100 ; un tag mal formé fait échouer le
+  workflow, et le manifeste de l'APK est contrôlé contre le tag avant publication.
+- Hors tag (build local, `workflow_dispatch` sur une branche), les valeurs par défaut de
+  `android/app/build.gradle` (1 / « 1.0 ») s'appliquent : la compilation locale ne change pas.

@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// Version injectée par la CI depuis le tag (-PappVersionCode / -PappVersionName).
+// Hors CI, les valeurs par défaut gardent la compilation locale inchangée.
+def appVersionCode = (findProperty('appVersionCode') ?: '1').toString().toInteger()
+def appVersionName = (findProperty('appVersionName') ?: '1.0').toString()
+
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
@@ -13,8 +18,8 @@ android {
         applicationId "com.elhadj10.finance"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
