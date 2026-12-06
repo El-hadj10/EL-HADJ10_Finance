@@ -1,7 +1,7 @@
 # EL-HADJ10 — Finance
 
 Tableau de bord financier personnel, livré sous forme d'application Android (APK).
-Versions : **2.2** (`versionCode 20200`) — paquet `com.elhadj10.finance`.
+Version en cours : **2.3** (`versionCode 20300`) — paquet `com.elhadj10.finance`.
 
 ---
 
@@ -12,7 +12,7 @@ adb install -r EL-HADJ10-Finance.apk
 ```
 
 L'app s'ouvre sur l'écran de verrouillage : pose ton empreinte (ou utilise le code du téléphone)
-pour accéder au tableau de bord. Taille de l'APK : **4,4 Mo** (build *release*, signée avec la clé
+pour accéder au tableau de bord. Taille de l'APK : **4,5 Mo** (build *release*, signée avec la clé
 privée du projet `android/elhadj10-release.jks`).
 
 > Si l'ancienne APK de *debug* est encore installée, désinstalle-la d'abord — la signature a changé :
@@ -23,7 +23,7 @@ privée du projet `android/elhadj10-release.jks`).
 
 ## 2. Ce que fait l'application
 
-Trois vues — tableau de bord, portefeuille d'actions et carnet de notes — alimentées **uniquement** par ce que vous saisissez.
+Quatre vues — tableau de bord, portefeuille d'actions, tontines et carnet de notes — alimentées **uniquement** par ce que vous saisissez.
 Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès réseau**
 (l'APK ne demande même pas la permission `INTERNET`).
 
@@ -43,6 +43,11 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
   valeur du portefeuille, coût investi et plus-value latente en euros et en pourcentage. Les lignes en
   dollars sont converties avec le taux « 1 $ = … € » saisi en haut du portefeuille. Aucun cours ni taux
   n'est téléchargé : l'app reste hors réseau.
+- **Tontines** : deux tontines de 10 mois — **ASSETOU** (démarrée en août 2026, mois 5) et **BINTOU**
+  (démarrée en juillet 2026, mois 6) — à **100 000 FCFA par mois**. Les mois écoulés sont préremplis ;
+  chaque montant reste modifiable et les mois suivants se complètent directement dans la grille.
+  Chaque tontine a son graphique en barres coloré (versements mensuels, mois en cours cerclé d'or,
+  mois à venir en pointillés), son total versé, son reste à verser et sa progression.
 - **Responsive** : cartes empilées et tableau transformé en fiches sous 900 px ; mode compact
   pour un téléphone en paysage (hauteur ≤ 520 px). Inclut les zones sûres (encoche, barre de gestes).
 
@@ -84,9 +89,11 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
   - `elhadj10.finance.operations.v1` — tableau JSON des opérations (`id, name, detail, date, amount, kind, tag`).
   - `elhadj10.finance.notes.v1` — tableau JSON des notes (`id, title, body, date, pinned`).
   - `elhadj10.finance.positions.v1` — tableau JSON des positions (`id, ticker, broker, currency, name, quantity, buyPrice, buyDate, price`).
+  - `elhadj10.finance.tontines.v1` — tableau JSON des tontines (`id, name, monthly, startDate, amounts`), avec dix montants mensuels par tontine.
   - `elhadj10.finance.fx.v1` — taux de conversion dollar → euro saisi à la main (nombre décimal, ex. `0.92`).
   - `elhadj10.finance.theme` — `"light"` ou `"dark"` (absente = suivre le système).
-- Aucune migration n'est nécessaire entre les versions : le format et les clés n'ont pas changé.
+- Aucune migration n'est nécessaire entre les versions : les clés existantes ne changent pas et celle
+  des tontines est créée avec ses valeurs par défaut au premier lancement.
 - Ni sauvegarde cloud ni transfert d'appareil : `allowBackup=false` et règles d'exclusion
   (`res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`).
 
@@ -124,8 +131,9 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   (RSA 4096, alias `elhadj10`, validité 30 ans). **Sauvegarde ces deux fichiers** : sans eux, aucune
   mise à jour ne pourra être installée par-dessus l'app existante.
 - `./gradlew assembleDebug` reste disponible pour le développement (clé de debug, débogage WebView actif).
-- Poids du JavaScript : **277 Ko** (87 Ko gzip), CSS 30 Ko. `recharts` a été retiré au profit du graphique
-  SVG maison `components/FlowChart.tsx` (courbe monotone, aire dorée, info-bulle tactile).
+- Poids du JavaScript : **307 Ko** (94 Ko gzip), CSS 40 Ko. `recharts` a été retiré au profit des
+  graphiques SVG maison `components/FlowChart.tsx` (courbe monotone, aire dorée) et
+  `components/TontineChart.tsx` (barres colorées, mois à venir en pointillés, info-bulle tactile).
 
 ---
 
@@ -143,9 +151,10 @@ backups/                              sauvegardes v1.0 (APK + sources)
 images/cover_finance.png              visuel source fourni (1672×941)
 
 EL-HADJ10-Finance/
-├── pages/_index.tsx                  écran principal (tableau de bord + portefeuille + carnet)
+├── pages/_index.tsx                  écran principal (tableau de bord + portefeuille + tontines + carnet)
 ├── pages/_index.module.css           styles responsive + thème sombre
 ├── components/FlowChart.tsx          graphique SVG sans dépendance
+├── components/TontineChart.tsx       barres colorées des tontines, sans dépendance
 ├── components/LockScreen.tsx         écran de verrouillage + écran de démarrage
 ├── components/{Button,Input,Badge}   composants de base
 ├── lib/biometric.ts                   pont JS vers le plugin natif
@@ -266,7 +275,7 @@ gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPasswo
   `vMAJEUR.MINEUR.CORRECTIF` avec mineur et correctif < 100 ; un tag mal formé fait échouer le
   workflow, et le manifeste de l'APK est contrôlé contre le tag avant publication.
 - Hors tag (build local, `workflow_dispatch` sur une branche), les valeurs par défaut de
-  `android/app/build.gradle` (2.2.0 / 20200) s'appliquent : la compilation locale ne change pas.
+  `android/app/build.gradle` (2.3.0 / 20300) s'appliquent : la compilation locale ne change pas.
 
 ---
 

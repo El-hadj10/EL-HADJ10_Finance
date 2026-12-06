@@ -309,3 +309,106 @@
  .positionFigures span{font-size:9px}
  .positionFigures b{font-size:14px}
 }
+
+/* ---------- Tontines ---------- */
+.tontineStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:16px}
+.tontineStat{position:relative;overflow:hidden;border-radius:13px;padding:18px 19px;border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow);min-width:0}
+.tontineStat::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,var(--tone-a),var(--tone-b))}
+.tontineStat::after{content:"";position:absolute;width:130px;height:130px;right:-48px;top:-58px;border-radius:50%;background:var(--tone-b);opacity:.08;pointer-events:none}
+.tontineStat .statLabel span{background:var(--surface);color:var(--tone-b)}
+.tontineStatNumber{font:32px/1.2 var(--font-family-display);font-variant-numeric:tabular-nums;margin:12px 0 5px;overflow-wrap:anywhere}
+.tontineStatNumber small{font:500 12px var(--font-family-base);color:var(--muted-foreground)}
+.tontineStatHint{font-size:8px;color:var(--muted-foreground);line-height:1.45}
+.tontineStat .miniLine{margin-top:12px}
+.tontineStat .miniLine span{background:linear-gradient(90deg,var(--tone-a),var(--tone-b))}
+.tontineGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tontineCard{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--border);border-radius:17px;padding:21px 20px 18px;box-shadow:var(--shadow);min-width:0}
+.tontineCard::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--tone-from),var(--tone-to))}
+.tontineCard::after{content:"";position:absolute;right:-70px;top:-80px;width:220px;height:220px;border-radius:50%;background:var(--tone-from);opacity:.07;pointer-events:none}
+.tontineTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tontineId{display:flex;align-items:center;gap:11px;min-width:0}
+.tontineMonogram{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--tone-from),var(--tone-to));color:#102017;font:22px var(--font-family-display);flex:0 0 auto;box-shadow:0 6px 16px rgba(20,39,29,.18)}
+.tontineId b{display:block;font-size:15px;letter-spacing:1.6px}
+.tontineId small{display:block;font-size:9px;color:var(--muted-foreground);margin-top:4px}
+.tontineBadge{border:1px solid var(--tone-to);color:var(--foreground);border-radius:999px;padding:5px 9px;font-size:8px;font-weight:700;letter-spacing:.7px;white-space:nowrap;background:var(--surface)}
+.tontineDates{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--muted-foreground);margin-top:13px;border-top:1px solid var(--border);padding-top:11px;flex-wrap:wrap}
+.tontineDates svg{color:var(--tone-to);flex:0 0 auto}
+.tontineDates b{margin-left:auto;color:var(--foreground);font-size:8px;letter-spacing:.4px}
+.tontineChart{height:232px;margin-top:8px}
+.tontineLegend{display:flex;flex-wrap:wrap;gap:13px;font-size:8px;color:var(--muted-foreground);margin-top:4px}
+.tontineLegend span{display:flex;align-items:center;gap:5px}
+.tontineLegend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.legendPaid{background:linear-gradient(135deg,var(--tone-from),var(--tone-to))}
+.legendNext{background:transparent!important;border:1px dashed var(--tone-to)}
+.legendCurrent{background:transparent!important;border:2px solid var(--accent)}
+.tontineFigures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--border);margin-top:14px;padding-top:12px}
+.tontineFigures span{display:block;font-size:8px;letter-spacing:.85px;font-weight:700;color:var(--muted-foreground);margin-bottom:4px}
+.tontineFigures b{font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tontineFigures small{font-size:8px;font-weight:500;color:var(--muted-foreground)}
+.tontineProgress{height:4px;background:var(--surface);border-radius:999px;margin-top:12px;overflow:hidden}
+.tontineProgress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--tone-from),var(--tone-to));transition:width var(--animation-duration-slow) ease}
+.monthsHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:17px;flex-wrap:wrap}
+.monthsHead span{font-size:8px;letter-spacing:1px;font-weight:700;color:var(--muted-foreground)}
+.monthsHead small{font-size:8px;color:var(--muted-foreground)}
+.monthGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:9px}
+.monthCell{border:1px solid var(--border);border-radius:10px;padding:8px 9px;background:var(--background);display:grid;gap:6px;min-width:0}
+.monthCellPaid{background:linear-gradient(180deg,var(--surface),var(--background))}
+.monthCellCurrent{border-color:var(--tone-to);box-shadow:inset 0 0 0 2px var(--tone-from)}
+.monthCellHead{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.monthCellHead b{font-size:9px;letter-spacing:.4px}
+.monthCellHead b small{font-size:7px;color:var(--muted-foreground);font-weight:500}
+.monthCellHead svg{color:var(--tone-to);flex:0 0 auto}
+.monthCellInput{display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--border);padding-bottom:3px}
+.monthInput{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;width:100%;min-width:0;font:600 12px var(--font-family-base);color:var(--foreground);font-variant-numeric:tabular-nums;text-align:right;border-radius:0}
+.monthInput::placeholder{color:var(--muted-foreground);font-weight:400}
+.monthCellInput>span{font-size:7px;color:var(--muted-foreground);letter-spacing:.3px;flex:0 0 auto}
+.monthCellState{font-size:7px;letter-spacing:.6px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase}
+.monthCellCurrent .monthCellState{color:var(--tone-to)}
+.monthCellPaid .monthCellState{color:var(--success-foreground)}
+.tontineNote{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:9px;color:var(--muted-foreground)}
+.tontineNote svg{color:var(--accent);flex:0 0 auto}
+
+@media(max-width:1120px){
+  .tontineGrid{grid-template-columns:1fr}
+}
+
+@media(max-width:900px){
+  .tontineStats{grid-template-columns:1fr;gap:10px}
+  .tontineGrid{grid-template-columns:1fr;gap:12px}
+  .tontineStat{padding:15px 14px;border-radius:14px}
+  .tontineStatNumber{font-size:28px;margin:9px 0 4px}
+  .tontineStatNumber small{font-size:11px}
+  .tontineStatHint{font-size:10px}
+  .tontineCard{padding:17px 14px 15px;border-radius:15px}
+  .tontineChart{height:215px}
+  .tontineTop{gap:8px}
+  .tontineId b{font-size:13px}
+  .tontineId small{font-size:10px}
+  .tontineBadge{font-size:9px;padding:5px 8px}
+  .tontineDates{font-size:10px;gap:5px}
+  .tontineDates b{font-size:9px}
+  .tontineLegend{font-size:10px;gap:12px}
+  .tontineFigures span{font-size:9px}
+  .tontineFigures b{font-size:13px}
+  .tontineFigures small{font-size:9px}
+  .monthGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .monthCell{padding:9px 10px}
+  .monthCellHead b{font-size:11px}
+  .monthCellHead b small{font-size:9px}
+  .monthInput{font-size:16px!important}
+  .monthCellInput>span{font-size:8px}
+  .monthCellState{font-size:8px}
+  .monthsHead span,.monthsHead small{font-size:9px}
+  .tontineNote{font-size:10px;line-height:1.5;align-items:flex-start}
+}
+
+@media(max-width:520px){
+  .topbar{gap:6px}
+  .topBrand{gap:7px}
+  .topBrand .logoMark{width:29px;height:29px;font-size:15px}
+  .topBrand b{font-size:10px;letter-spacing:1.3px}
+  .topBrand span{font-size:6px;letter-spacing:1.1px}
+  .topRight{gap:5px}
+  .themeToggle{width:29px;height:29px;border-radius:8px}
+  .avatar{width:27px;height:27px;font-size:9px}
+}

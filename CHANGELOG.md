@@ -20,6 +20,24 @@ Documentation et outillage de livraison uniquement : aucun changement dans l'app
 - README §13 : le tableau n'est plus saisi à la main ; il est encadré par les marqueurs
   `<!-- VERSIONS:DEBUT -->` / `<!-- VERSIONS:FIN -->` et inclut désormais les tags sans release.
 
+## [2.3.0] — 2026-12-06
+
+### Ajouté
+
+- Vue **Tontines** : **ASSETOU** (5e mois, démarrée en août 2026) et **BINTOU** (6e mois, démarrée en
+  juillet 2026), 10 mois chacune à **100 000 FCFA par mois**. Les mois écoulés sont préremplis ; chaque
+  montant reste modifiable et les mois suivants se complètent dans une grille de dix cases par tontine.
+- Deux graphiques en barres colorés (`components/TontineChart.tsx`) : versements mensuels, mois en cours
+  cerclé d'or, mois à venir en pointillés, info-bulle tactile.
+- Totaux versés, reste à verser et progression par tontine, bandeau global et bouton « Remplir les mois
+  écoulés » pour réappliquer la cotisation aux mois passés.
+- Clé de stockage `elhadj10.finance.tontines.v1`, validée au chargement.
+- Entrée « Tontines » dans la navigation (avec compteur) et bouton dédié dans la barre supérieure.
+
+### Modifié
+
+- Version locale portée à 2.3.0 / 20300 (le workflow continue de déduire la version du tag).
+
 ## [2.2.0] — 2026-11-20
 
 ### Ajouté

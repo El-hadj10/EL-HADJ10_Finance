@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, Ellipsis, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Ellipsis, HandCoins, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
 import { Badge } from "../components/Badge";
 import { FlowChart } from "../components/FlowChart";
+import { TontineChart } from "../components/TontineChart";
 import { BootScreen, LockScreen } from "../components/LockScreen";
 import { biometric } from "../lib/biometric";
 import styles from "./_index.module.css";
@@ -16,12 +17,16 @@ type Tx = { id: string; name: string; detail: string; date: string; amount: numb
 type Note = { id: string; title: string; body: string; date: string; pinned: boolean };
 type Currency = "EUR" | "USD";
 type Position = { id: string; ticker: string; broker?: string; currency?: Currency; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
+type Tontine = { id: string; name: string; monthly: number; startDate: string; amounts: number[] };
 
 const STORAGE_KEY = "elhadj10.finance.operations.v1";
 const NOTES_KEY = "elhadj10.finance.notes.v1";
 const POSITIONS_KEY = "elhadj10.finance.positions.v1";
 const FX_KEY = "elhadj10.finance.fx.v1";
+const TONTINES_KEY = "elhadj10.finance.tontines.v1";
 const THEME_KEY = "elhadj10.finance.theme";
+const TONTINE_DURATION = 10;
+const TONTINE_MONTHLY = 100000;
 type Theme = "light" | "dark";
 
 function initialTheme(): Theme {
@@ -34,9 +39,13 @@ function initialTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 const MONTHS_SHORT = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sept", "Oct", "Nov", "Déc"];
+const MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 const fmtNum = (n: number) =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n).replace(/\u202f|\u00a0/g, " ");
+const fmtCfa = (n: number) =>
+  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n)).replace(/\u202f|\u00a0/g, " ");
+const parseCfa = (raw: string) => Number(raw.replace(/\s/g, "").replace(/\./g, "").replace(",", "."));
 const fmtDate = (iso: string) => {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
@@ -118,6 +127,100 @@ function loadPositions(): Position[] {
   }
 }
 
+/** Les deux tontines d'El-hadj : 100 000 FCFA par mois sur 10 mois. */
+function defaultTontines(): Tontine[] {
+  const make = (id: string, name: string, startDate: string, paidMonths: number): Tontine => ({
+    id,
+    name,
+    monthly: TONTINE_MONTHLY,
+    startDate,
+    amounts: Array.from({ length: TONTINE_DURATION }, (_, index) => (index < paidMonths ? TONTINE_MONTHLY : 0)),
+  });
+  return [make("assetou", "ASSETOU", "2026-08-01", 5), make("bintou", "BINTOU", "2026-07-01", 6)];
+}
+
+function normalizeTontine(value: unknown): Tontine | null {
+  const t = value as Tontine;
+  if (!t || typeof t.id !== "string" || typeof t.name !== "string" || typeof t.startDate !== "string") return null;
+  const monthly = typeof t.monthly === "number" && Number.isFinite(t.monthly) && t.monthly > 0 ? t.monthly : TONTINE_MONTHLY;
+  const amounts = Array.from({ length: TONTINE_DURATION }, (_, index) => {
+    const raw = Array.isArray(t.amounts) ? t.amounts[index] : 0;
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+  });
+  return { id: t.id, name: t.name, monthly, startDate: t.startDate, amounts };
+}
+
+function loadTontines(): Tontine[] {
+  try {
+    const raw = localStorage.getItem(TONTINES_KEY);
+    if (!raw) return defaultTontines();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return defaultTontines();
+    const valid = parsed.map(normalizeTontine).filter((t): t is Tontine => t !== null);
+    return valid.length > 0 ? valid : defaultTontines();
+  } catch {
+    return defaultTontines();
+  }
+}
+
+/** Numéro du mois en cours (1 à 10) d'après la date de début. */
+function tontineCurrentMonth(startISO: string, now = new Date()): number {
+  const start = new Date(`${startISO}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return 1;
+  const elapsed = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()) + 1;
+  return Math.max(1, Math.min(TONTINE_DURATION, elapsed));
+}
+
+function tontineMonths(startISO: string) {
+  const start = new Date(`${startISO}T00:00:00`);
+  const safeStart = Number.isNaN(start.getTime()) ? new Date() : start;
+  return Array.from({ length: TONTINE_DURATION }, (_, index) => {
+    const date = new Date(safeStart.getFullYear(), safeStart.getMonth() + index, 1);
+    const month = MONTHS_LONG[date.getMonth()];
+    return {
+      label: MONTHS_SHORT[date.getMonth()],
+      year: String(date.getFullYear()).slice(2),
+      full: `${month.charAt(0).toUpperCase()}${month.slice(1)} ${date.getFullYear()}`,
+      date,
+    };
+  });
+}
+
+function tontineEndLabel(startISO: string): string {
+  const start = new Date(`${startISO}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return "—";
+  const end = new Date(start.getFullYear(), start.getMonth() + TONTINE_DURATION - 1, 1);
+  return fmtDate(`${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-01`);
+}
+
+const TONTINE_TONES: Record<string, { from: string; to: string }> = {
+  assetou: { from: "#FFD166", to: "#EF476F" },
+  bintou: { from: "#06D6A0", to: "#118AB2" },
+};
+const toneOf = (id: string) => TONTINE_TONES[id] ?? { from: "#C7A45B", to: "#24583E" };
+
+function AmountInput({ value, onChange, ariaLabel }: { value: number; onChange: (value: number) => void; ariaLabel: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const display = draft ?? (value > 0 ? fmtNum(value) : "");
+  return (
+    <input
+      className={styles.monthInput}
+      value={display}
+      inputMode="decimal"
+      placeholder="—"
+      aria-label={ariaLabel}
+      onFocus={() => setDraft(value > 0 ? String(value) : "")}
+      onChange={(event) => {
+        const raw = event.target.value;
+        setDraft(raw);
+        const parsed = parseCfa(raw);
+        onChange(Number.isFinite(parsed) && parsed > 0 ? parsed : 0);
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
+}
+
 export default function FinanceHome() {
   const [transactions, setTransactions] = useState<Tx[]>(() => loadTransactions());
   const [range, setRange] = useState<12 | 6>(12);
@@ -130,7 +233,7 @@ export default function FinanceHome() {
   const [tag, setTag] = useState("");
   const [date, setDate] = useState(todayISO());
   const [kind, setKind] = useState("Revenu");
-  const [view, setView] = useState<"dashboard" | "notes" | "portfolio">("dashboard");
+  const [view, setView] = useState<"dashboard" | "notes" | "portfolio" | "tontines">("dashboard");
   const [notes, setNotes] = useState<Note[]>(() => loadNotes());
   const [noteSearch, setNoteSearch] = useState("");
   const [noteFilter, setNoteFilter] = useState("Toutes");
@@ -140,6 +243,7 @@ export default function FinanceHome() {
   const [noteDate, setNoteDate] = useState(todayISO());
   const [notePinned, setNotePinned] = useState(false);
   const [positions, setPositions] = useState<Position[]>(() => loadPositions());
+  const [tontines, setTontines] = useState<Tontine[]>(() => loadTontines());
   const [showPositionModal, setShowPositionModal] = useState(false);
   const [editingPosition, setEditingPosition] = useState<string | null>(null);
   const [posTicker, setPosTicker] = useState("");
@@ -227,6 +331,14 @@ export default function FinanceHome() {
       /* stockage indisponible : le portefeuille reste en mémoire */
     }
   }, [positions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TONTINES_KEY, JSON.stringify(tontines));
+    } catch {
+      /* stockage indisponible : les tontines restent en mémoire */
+    }
+  }, [tontines]);
 
   useEffect(() => {
     try {
@@ -346,6 +458,52 @@ export default function FinanceHome() {
     return { rows, cost, value, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : null };
   }, [positions, usdRate]);
 
+  const tontineCards = useMemo(
+    () =>
+      tontines.map((tontine) => {
+        const currentMonth = tontineCurrentMonth(tontine.startDate);
+        const months = tontineMonths(tontine.startDate);
+        const target = tontine.monthly * TONTINE_DURATION;
+        const paidTotal = tontine.amounts.reduce((sum, amount) => sum + amount, 0);
+        const paidCount = tontine.amounts.filter((amount) => amount > 0).length;
+        const points = months.map((month, index) => ({
+          label: month.label,
+          full: month.full,
+          amount: tontine.amounts[index] ?? 0,
+          paid: (tontine.amounts[index] ?? 0) > 0,
+          current: index + 1 === currentMonth,
+        }));
+        return {
+          ...tontine,
+          currentMonth,
+          months,
+          target,
+          paidTotal,
+          paidCount,
+          remaining: Math.max(0, target - paidTotal),
+          progress: target > 0 ? Math.min(100, Math.round((paidTotal / target) * 100)) : 0,
+          points,
+          startLabel: fmtDate(tontine.startDate),
+          endLabel: tontineEndLabel(tontine.startDate),
+        };
+      }),
+    [tontines],
+  );
+
+  const tontineSummary = useMemo(() => {
+    const paid = tontineCards.reduce((sum, card) => sum + card.paidTotal, 0);
+    const target = tontineCards.reduce((sum, card) => sum + card.target, 0);
+    const paidMonths = tontineCards.reduce((sum, card) => sum + card.paidCount, 0);
+    return {
+      paid,
+      target,
+      remaining: Math.max(0, target - paid),
+      progress: target > 0 ? Math.min(100, Math.round((paid / target) * 100)) : 0,
+      paidMonths,
+      totalMonths: tontineCards.length * TONTINE_DURATION,
+    };
+  }, [tontineCards]);
+
   function addTransaction(event: React.FormEvent) {
     event.preventDefault();
     const value = Number(amount.replace(/\s/g, "").replace(",", "."));
@@ -458,6 +616,32 @@ export default function FinanceHome() {
     setPositions((current) => current.filter((item) => item.id !== position.id));
   }
 
+  function updateTontineAmount(id: string, index: number, value: number) {
+    setTontines((current) =>
+      current.map((tontine) =>
+        tontine.id === id
+          ? {
+              ...tontine,
+              amounts: tontine.amounts.map((amount, position) => (position === index ? Math.max(0, Math.round(value)) : amount)),
+            }
+          : tontine,
+      ),
+    );
+  }
+
+  function fillElapsedMonths() {
+    if (!window.confirm("Remplir les mois écoulés avec la cotisation mensuelle de chaque tontine ? Les montants déjà saisis sur ces mois seront remplacés.")) return;
+    setTontines((current) =>
+      current.map((tontine) => {
+        const currentMonth = tontineCurrentMonth(tontine.startDate);
+        return {
+          ...tontine,
+          amounts: tontine.amounts.map((amount, index) => (index + 1 <= currentMonth ? tontine.monthly : amount)),
+        };
+      }),
+    );
+  }
+
   const todayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const deltaLabel = (value: number | null, suffix: string) =>
     value === null ? <small>pas de mois précédent</small> : <><small>{value >= 0 ? "+" : "−"} {Math.abs(value).toFixed(1).replace(".", ",")} % {suffix}</small></>;
@@ -484,6 +668,10 @@ export default function FinanceHome() {
           <a className={view === "portfolio" ? styles.active : ""} onClick={() => setView("portfolio")} aria-current={view === "portfolio" ? "page" : undefined}>
             <TrendingUp size={17} /> Portefeuille
             {positions.length > 0 && <span className={styles.navCount}>{positions.length}</span>}
+          </a>
+          <a className={view === "tontines" ? styles.active : ""} onClick={() => setView("tontines")} aria-current={view === "tontines" ? "page" : undefined}>
+            <HandCoins size={17} /> Tontines
+            {tontines.length > 0 && <span className={styles.navCount}>{tontines.length}</span>}
           </a>
           <a><Target size={17} /> Budgets &amp; objectifs</a>
           <a className={view === "notes" ? styles.active : ""} onClick={() => setView("notes")} aria-current={view === "notes" ? "page" : undefined}>
@@ -518,9 +706,17 @@ export default function FinanceHome() {
             </div>
           </div>
           <div className={styles.crumb}>
-            EL-HADJ10 <span>/</span> <b>{view === "notes" ? "Carnet de notes" : view === "portfolio" ? "Portefeuille" : "Vue générale"}</b>
+            EL-HADJ10 <span>/</span> <b>{view === "notes" ? "Carnet de notes" : view === "portfolio" ? "Portefeuille" : view === "tontines" ? "Tontines" : "Vue générale"}</b>
           </div>
           <div className={styles.topRight}>
+            <button
+              className={styles.themeToggle}
+              onClick={() => setView(view === "tontines" ? "dashboard" : "tontines")}
+              aria-label={view === "tontines" ? "Retour à la vue générale" : "Ouvrir les tontines"}
+              title={view === "tontines" ? "Vue générale" : "Tontines"}
+            >
+              {view === "tontines" ? <LayoutDashboard size={18} /> : <HandCoins size={18} />}
+            </button>
             <button
               className={styles.themeToggle}
               onClick={() => setView(view === "portfolio" ? "dashboard" : "portfolio")}
@@ -852,7 +1048,7 @@ export default function FinanceHome() {
             </div>
           </section>
           </>
-          ) : (
+          ) : view === "portfolio" ? (
           <>
           <div className={styles.heading}>
             <div>
@@ -1003,6 +1199,131 @@ export default function FinanceHome() {
               <span className={styles.storageNote}>Enregistré sur cet appareil</span>
             </div>
           </section>
+          </>
+          ) : (
+          <>
+          <div className={styles.heading}>
+            <div>
+              <div className={styles.kicker}>TONTINES · {todayLabel.toUpperCase()}</div>
+              <h1>Vos tontines,<br /><em>mois après mois.</em></h1>
+              <p>ASSETOU et BINTOU · 10 mois chacune · les mois écoulés sont préremplis, complétez les suivants.</p>
+            </div>
+            <div className={styles.headingButtons}>
+              <Button variant="outline" onClick={fillElapsedMonths}>
+                <Sparkles size={15} /> Remplir les mois écoulés
+              </Button>
+            </div>
+          </div>
+
+          <section className={styles.tontineStats}>
+            <article className={styles.tontineStat} style={{ "--tone-a": "#FFD166", "--tone-b": "#EF476F" } as CSSProperties}>
+              <div className={styles.statLabel}>
+                TOTAL VERSÉ <span><HandCoins size={17} /></span>
+              </div>
+              <div className={styles.tontineStatNumber}>{fmtCfa(tontineSummary.paid)} <small>FCFA</small></div>
+              <div className={styles.tontineStatHint}>sur {fmtCfa(tontineSummary.target)} FCFA engagés</div>
+            </article>
+            <article className={styles.tontineStat} style={{ "--tone-a": "#06D6A0", "--tone-b": "#118AB2" } as CSSProperties}>
+              <div className={styles.statLabel}>
+                RESTE À VERSER <span><CalendarDays size={17} /></span>
+              </div>
+              <div className={styles.tontineStatNumber}>{fmtCfa(tontineSummary.remaining)} <small>FCFA</small></div>
+              <div className={styles.tontineStatHint}>{tontineSummary.totalMonths - tontineSummary.paidMonths} mois encore à compléter</div>
+            </article>
+            <article className={styles.tontineStat} style={{ "--tone-a": "#C7A45B", "--tone-b": "#24583E" } as CSSProperties}>
+              <div className={styles.statLabel}>
+                PROGRESSION <span><TrendingUp size={17} /></span>
+              </div>
+              <div className={styles.tontineStatNumber}>{tontineSummary.progress} <small>%</small></div>
+              <div className={styles.tontineStatHint}>{tontineSummary.paidMonths} mois versés sur {tontineSummary.totalMonths}</div>
+              <div className={styles.miniLine}><span style={{ width: `${tontineSummary.progress}%` }} /></div>
+            </article>
+          </section>
+
+          <section className={styles.tontineGrid}>
+            {tontineCards.map((card) => {
+              const tone = toneOf(card.id);
+              return (
+                <article
+                  key={card.id}
+                  className={styles.tontineCard}
+                  style={{ "--tone-from": tone.from, "--tone-to": tone.to } as CSSProperties}
+                >
+                  <div className={styles.tontineTop}>
+                    <div className={styles.tontineId}>
+                      <span className={styles.tontineMonogram}>{card.name.slice(0, 1)}</span>
+                      <div>
+                        <b>{card.name}</b>
+                        <small>{TONTINE_DURATION} mois · {fmtCfa(card.monthly)} FCFA / mois</small>
+                      </div>
+                    </div>
+                    <span className={styles.tontineBadge}>Mois {card.currentMonth} / {TONTINE_DURATION}</span>
+                  </div>
+                  <div className={styles.tontineDates}>
+                    <CalendarDays size={13} />
+                    <span>{card.startLabel} → {card.endLabel}</span>
+                    <b>{card.paidCount} mois versés</b>
+                  </div>
+                  <div className={styles.tontineChart}>
+                    <TontineChart
+                      data={card.points}
+                      target={card.monthly}
+                      from={tone.from}
+                      to={tone.to}
+                      formatValue={fmtCfa}
+                      title={`Versements mensuels de la tontine ${card.name}`}
+                    />
+                  </div>
+                  <div className={styles.tontineLegend}>
+                    <span><i className={styles.legendPaid} /> Versé</span>
+                    <span><i className={styles.legendNext} /> À venir</span>
+                    <span><i className={styles.legendCurrent} /> Mois en cours</span>
+                  </div>
+                  <div className={styles.tontineFigures}>
+                    <div><span>VERSÉ</span><b>{fmtCfa(card.paidTotal)} <small>FCFA</small></b></div>
+                    <div><span>RESTE</span><b>{fmtCfa(card.remaining)} <small>FCFA</small></b></div>
+                    <div><span>PROGRESSION</span><b>{card.progress} <small>%</small></b></div>
+                  </div>
+                  <div className={styles.tontineProgress}><i style={{ width: `${card.progress}%` }} /></div>
+                  <div className={styles.monthsHead}>
+                    <span>DÉTAIL DES MOIS</span>
+                    <small>Cliquez sur un montant pour le corriger</small>
+                  </div>
+                  <div className={styles.monthGrid}>
+                    {card.months.map((month, index) => {
+                      const amount = card.amounts[index] ?? 0;
+                      const paid = amount > 0;
+                      const current = index + 1 === card.currentMonth;
+                      return (
+                        <div
+                          key={month.full}
+                          className={`${styles.monthCell} ${current ? styles.monthCellCurrent : ""} ${paid ? styles.monthCellPaid : ""}`}
+                        >
+                          <div className={styles.monthCellHead}>
+                            <b>{month.label} <small>{month.year}</small></b>
+                            {paid ? <Check size={12} /> : null}
+                          </div>
+                          <div className={styles.monthCellInput}>
+                            <AmountInput
+                              value={amount}
+                              onChange={(value) => updateTontineAmount(card.id, index, value)}
+                              ariaLabel={`Montant de ${month.full} pour ${card.name}`}
+                            />
+                            <span>FCFA</span>
+                          </div>
+                          <small className={styles.monthCellState}>{current ? "En cours" : paid ? "Versé" : "À venir"}</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+
+          <div className={styles.tontineNote}>
+            <Sparkles size={14} /> 100 000 FCFA par mois et par tontine · tout reste enregistré sur cet appareil.
+          </div>
           </>
           )}
 

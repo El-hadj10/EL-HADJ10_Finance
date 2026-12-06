@@ -2,8 +2,8 @@ apply plugin: 'com.android.application'
 
 // Version injectée par la CI depuis le tag (-PappVersionCode / -PappVersionName).
 // Hors CI, les valeurs par défaut gardent la compilation locale inchangée.
-def appVersionCode = (findProperty('appVersionCode') ?: '20200').toString().toInteger()
-def appVersionName = (findProperty('appVersionName') ?: '2.2.0').toString()
+def appVersionCode = (findProperty('appVersionCode') ?: '20300').toString().toInteger()
+def appVersionName = (findProperty('appVersionName') ?: '2.3.0').toString()
 
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
