@@ -20,6 +20,25 @@ Documentation et outillage de livraison uniquement : aucun changement dans l'app
 - README §13 : le tableau n'est plus saisi à la main ; il est encadré par les marqueurs
   `<!-- VERSIONS:DEBUT -->` / `<!-- VERSIONS:FIN -->` et inclut désormais les tags sans release.
 
+## [2.4.0] — 2026-12-06
+
+### Ajouté
+
+- **Création d'une nouvelle tontine** : nom, cotisation mensuelle en FCFA, durée de 1 à 60 mois, date de
+  début, couleur de graphique (six palettes) et option de préremplissage des mois écoulés.
+- **Modification** d'une tontine existante (nom, cotisation, durée, date, couleur) avec conservation des
+  montants saisis et confirmation avant toute réduction de durée qui supprimerait des versements.
+- **Suppression** d'une tontine avec confirmation, état vide dédié et persistance de la suppression
+  (les tontines par défaut ne réapparaissent pas après rechargement).
+- Graphiques adaptés aux durées variables : barres redimensionnées, libellés espacés automatiquement,
+  info-bulle et ligne d'objectif conservées.
+- Migration transparente des tontines 2.3 : `duration` (10 mois) et `tone` sont ajoutés au chargement
+  sans toucher aux montants déjà saisis.
+
+### Modifié
+
+- Version locale portée à 2.4.0 / 20400.
+
 ## [2.3.0] — 2026-12-06
 
 ### Ajouté

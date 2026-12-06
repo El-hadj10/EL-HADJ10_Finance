@@ -91,7 +91,8 @@ export function TontineChart({ data, target, from, to, formatValue, title }: Pro
   }
 
   const slot = plotWidth / Math.max(1, count);
-  const barWidth = Math.max(8, Math.min(42, slot * 0.56));
+  const barWidth = Math.max(3, Math.min(42, slot * 0.56));
+  const labelStep = Math.max(1, Math.ceil(count / Math.max(1, Math.floor(plotWidth / 26))));
   const activePoint = active !== null && active >= 0 && active < count ? data[active] : null;
   const tooltipWidth = 154;
   const tooltipHeight = 62;
@@ -268,16 +269,18 @@ export function TontineChart({ data, target, from, to, formatValue, title }: Pro
               >
                 <title>{`${point.full} — ${formatValue(point.amount)} FCFA`}</title>
               </rect>
-              <text
-                x={PAD.left + slot * index + slot / 2}
-                y={baseY + 16}
-                textAnchor="middle"
-                fontSize={Math.max(8, Math.min(9.5, slot * 0.3))}
-                fontWeight={point.current ? 700 : 500}
-                fill={point.current ? "var(--foreground)" : "var(--muted-foreground)"}
-              >
-                {point.label}
-              </text>
+              {index % labelStep === 0 || point.current || index === count - 1 ? (
+                <text
+                  x={PAD.left + slot * index + slot / 2}
+                  y={baseY + 16}
+                  textAnchor="middle"
+                  fontSize={Math.max(8, Math.min(9.5, slot * 0.5))}
+                  fontWeight={point.current ? 700 : 500}
+                  fill={point.current ? "var(--foreground)" : "var(--muted-foreground)"}
+                >
+                  {point.label}
+                </text>
+              ) : null}
             </g>
           );
         })}

@@ -17,7 +17,7 @@ type Tx = { id: string; name: string; detail: string; date: string; amount: numb
 type Note = { id: string; title: string; body: string; date: string; pinned: boolean };
 type Currency = "EUR" | "USD";
 type Position = { id: string; ticker: string; broker?: string; currency?: Currency; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
-type Tontine = { id: string; name: string; monthly: number; startDate: string; amounts: number[] };
+type Tontine = { id: string; name: string; monthly: number; startDate: string; duration: number; tone: string; amounts: number[] };
 
 const STORAGE_KEY = "elhadj10.finance.operations.v1";
 const NOTES_KEY = "elhadj10.finance.notes.v1";
@@ -25,8 +25,9 @@ const POSITIONS_KEY = "elhadj10.finance.positions.v1";
 const FX_KEY = "elhadj10.finance.fx.v1";
 const TONTINES_KEY = "elhadj10.finance.tontines.v1";
 const THEME_KEY = "elhadj10.finance.theme";
-const TONTINE_DURATION = 10;
+const DEFAULT_TONTINE_DURATION = 10;
 const TONTINE_MONTHLY = 100000;
+const TONTINE_MAX_DURATION = 60;
 type Theme = "light" | "dark";
 
 function initialTheme(): Theme {
@@ -127,27 +128,46 @@ function loadPositions(): Position[] {
   }
 }
 
+/** Palette de couleurs proposée à la création de chaque tontine. */
+const TONTINE_PALETTES = [
+  { id: "sunset", label: "Soleil couchant", from: "#FFD166", to: "#EF476F" },
+  { id: "ocean", label: "Océan", from: "#06D6A0", to: "#118AB2" },
+  { id: "forest", label: "Forêt", from: "#95D5B2", to: "#1B4332" },
+  { id: "berry", label: "Baies", from: "#F72585", to: "#7209B7" },
+  { id: "amber", label: "Ambre", from: "#F4A261", to: "#9C2C13" },
+  { id: "lagoon", label: "Lagon", from: "#48CAE4", to: "#0077B6" },
+];
+const LEGACY_TONES: Record<string, string> = { assetou: "sunset", bintou: "ocean" };
+const toneOf = (id: string) => TONTINE_PALETTES.find((tone) => tone.id === id) ?? TONTINE_PALETTES[0];
+
 /** Les deux tontines d'El-hadj : 100 000 FCFA par mois sur 10 mois. */
 function defaultTontines(): Tontine[] {
-  const make = (id: string, name: string, startDate: string, paidMonths: number): Tontine => ({
+  const make = (id: string, name: string, startDate: string, paidMonths: number, tone: string): Tontine => ({
     id,
     name,
     monthly: TONTINE_MONTHLY,
     startDate,
-    amounts: Array.from({ length: TONTINE_DURATION }, (_, index) => (index < paidMonths ? TONTINE_MONTHLY : 0)),
+    duration: DEFAULT_TONTINE_DURATION,
+    tone,
+    amounts: Array.from({ length: DEFAULT_TONTINE_DURATION }, (_, index) => (index < paidMonths ? TONTINE_MONTHLY : 0)),
   });
-  return [make("assetou", "ASSETOU", "2026-08-01", 5), make("bintou", "BINTOU", "2026-07-01", 6)];
+  return [make("assetou", "ASSETOU", "2026-08-01", 5, "sunset"), make("bintou", "BINTOU", "2026-07-01", 6, "ocean")];
 }
 
 function normalizeTontine(value: unknown): Tontine | null {
-  const t = value as Tontine;
+  const t = value as Partial<Tontine>;
   if (!t || typeof t.id !== "string" || typeof t.name !== "string" || typeof t.startDate !== "string") return null;
   const monthly = typeof t.monthly === "number" && Number.isFinite(t.monthly) && t.monthly > 0 ? t.monthly : TONTINE_MONTHLY;
-  const amounts = Array.from({ length: TONTINE_DURATION }, (_, index) => {
+  const duration =
+    typeof t.duration === "number" && Number.isFinite(t.duration)
+      ? Math.max(1, Math.min(TONTINE_MAX_DURATION, Math.round(t.duration)))
+      : DEFAULT_TONTINE_DURATION;
+  const tone = typeof t.tone === "string" && TONTINE_PALETTES.some((palette) => palette.id === t.tone) ? t.tone : LEGACY_TONES[t.id] ?? TONTINE_PALETTES[0].id;
+  const amounts = Array.from({ length: duration }, (_, index) => {
     const raw = Array.isArray(t.amounts) ? t.amounts[index] : 0;
     return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
   });
-  return { id: t.id, name: t.name, monthly, startDate: t.startDate, amounts };
+  return { id: t.id, name: t.name, monthly, startDate: t.startDate, duration, tone, amounts };
 }
 
 function loadTontines(): Tontine[] {
@@ -156,25 +176,24 @@ function loadTontines(): Tontine[] {
     if (!raw) return defaultTontines();
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return defaultTontines();
-    const valid = parsed.map(normalizeTontine).filter((t): t is Tontine => t !== null);
-    return valid.length > 0 ? valid : defaultTontines();
+    return parsed.map(normalizeTontine).filter((t): t is Tontine => t !== null);
   } catch {
     return defaultTontines();
   }
 }
 
-/** Numéro du mois en cours (1 à 10) d'après la date de début. */
-function tontineCurrentMonth(startISO: string, now = new Date()): number {
+/** Numéro du mois en cours (0 si la tontine n'a pas encore commencé). */
+function tontineCurrentMonth(startISO: string, duration: number, now = new Date()): number {
   const start = new Date(`${startISO}T00:00:00`);
   if (Number.isNaN(start.getTime())) return 1;
   const elapsed = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()) + 1;
-  return Math.max(1, Math.min(TONTINE_DURATION, elapsed));
+  return Math.max(0, Math.min(Math.max(1, duration), elapsed));
 }
 
-function tontineMonths(startISO: string) {
+function tontineMonths(startISO: string, duration: number) {
   const start = new Date(`${startISO}T00:00:00`);
   const safeStart = Number.isNaN(start.getTime()) ? new Date() : start;
-  return Array.from({ length: TONTINE_DURATION }, (_, index) => {
+  return Array.from({ length: Math.max(1, duration) }, (_, index) => {
     const date = new Date(safeStart.getFullYear(), safeStart.getMonth() + index, 1);
     const month = MONTHS_LONG[date.getMonth()];
     return {
@@ -186,18 +205,12 @@ function tontineMonths(startISO: string) {
   });
 }
 
-function tontineEndLabel(startISO: string): string {
+function tontineEndLabel(startISO: string, duration: number): string {
   const start = new Date(`${startISO}T00:00:00`);
   if (Number.isNaN(start.getTime())) return "—";
-  const end = new Date(start.getFullYear(), start.getMonth() + TONTINE_DURATION - 1, 1);
+  const end = new Date(start.getFullYear(), start.getMonth() + Math.max(1, duration) - 1, 1);
   return fmtDate(`${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-01`);
 }
-
-const TONTINE_TONES: Record<string, { from: string; to: string }> = {
-  assetou: { from: "#FFD166", to: "#EF476F" },
-  bintou: { from: "#06D6A0", to: "#118AB2" },
-};
-const toneOf = (id: string) => TONTINE_TONES[id] ?? { from: "#C7A45B", to: "#24583E" };
 
 function AmountInput({ value, onChange, ariaLabel }: { value: number; onChange: (value: number) => void; ariaLabel: string }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -244,6 +257,14 @@ export default function FinanceHome() {
   const [notePinned, setNotePinned] = useState(false);
   const [positions, setPositions] = useState<Position[]>(() => loadPositions());
   const [tontines, setTontines] = useState<Tontine[]>(() => loadTontines());
+  const [showTontineModal, setShowTontineModal] = useState(false);
+  const [editingTontine, setEditingTontine] = useState<string | null>(null);
+  const [tontineName, setTontineName] = useState("");
+  const [tontineMonthly, setTontineMonthly] = useState(String(TONTINE_MONTHLY));
+  const [tontineDuration, setTontineDuration] = useState(String(DEFAULT_TONTINE_DURATION));
+  const [tontineStart, setTontineStart] = useState(todayISO());
+  const [tontineTone, setTontineTone] = useState(TONTINE_PALETTES[0].id);
+  const [tontineFillElapsed, setTontineFillElapsed] = useState(false);
   const [showPositionModal, setShowPositionModal] = useState(false);
   const [editingPosition, setEditingPosition] = useState<string | null>(null);
   const [posTicker, setPosTicker] = useState("");
@@ -461,9 +482,9 @@ export default function FinanceHome() {
   const tontineCards = useMemo(
     () =>
       tontines.map((tontine) => {
-        const currentMonth = tontineCurrentMonth(tontine.startDate);
-        const months = tontineMonths(tontine.startDate);
-        const target = tontine.monthly * TONTINE_DURATION;
+        const currentMonth = tontineCurrentMonth(tontine.startDate, tontine.duration);
+        const months = tontineMonths(tontine.startDate, tontine.duration);
+        const target = tontine.monthly * tontine.duration;
         const paidTotal = tontine.amounts.reduce((sum, amount) => sum + amount, 0);
         const paidCount = tontine.amounts.filter((amount) => amount > 0).length;
         const points = months.map((month, index) => ({
@@ -484,7 +505,7 @@ export default function FinanceHome() {
           progress: target > 0 ? Math.min(100, Math.round((paidTotal / target) * 100)) : 0,
           points,
           startLabel: fmtDate(tontine.startDate),
-          endLabel: tontineEndLabel(tontine.startDate),
+          endLabel: tontineEndLabel(tontine.startDate, tontine.duration),
         };
       }),
     [tontines],
@@ -500,7 +521,7 @@ export default function FinanceHome() {
       remaining: Math.max(0, target - paid),
       progress: target > 0 ? Math.min(100, Math.round((paid / target) * 100)) : 0,
       paidMonths,
-      totalMonths: tontineCards.length * TONTINE_DURATION,
+      totalMonths: tontineCards.reduce((sum, card) => sum + card.duration, 0),
     };
   }, [tontineCards]);
 
@@ -633,13 +654,73 @@ export default function FinanceHome() {
     if (!window.confirm("Remplir les mois écoulés avec la cotisation mensuelle de chaque tontine ? Les montants déjà saisis sur ces mois seront remplacés.")) return;
     setTontines((current) =>
       current.map((tontine) => {
-        const currentMonth = tontineCurrentMonth(tontine.startDate);
+        const currentMonth = tontineCurrentMonth(tontine.startDate, tontine.duration);
         return {
           ...tontine,
           amounts: tontine.amounts.map((amount, index) => (index + 1 <= currentMonth ? tontine.monthly : amount)),
         };
       }),
     );
+  }
+
+  function openTontine(tontine?: Tontine) {
+    setEditingTontine(tontine?.id ?? null);
+    setTontineName(tontine?.name ?? "");
+    setTontineMonthly(tontine ? String(tontine.monthly) : String(TONTINE_MONTHLY));
+    setTontineDuration(tontine ? String(tontine.duration) : String(DEFAULT_TONTINE_DURATION));
+    setTontineStart(tontine?.startDate ?? todayISO());
+    setTontineTone(tontine?.tone ?? TONTINE_PALETTES[tontines.length % TONTINE_PALETTES.length].id);
+    setTontineFillElapsed(false);
+    setShowTontineModal(true);
+  }
+
+  function closeTontineModal() {
+    setShowTontineModal(false);
+    setEditingTontine(null);
+    setTontineName("");
+    setTontineMonthly(String(TONTINE_MONTHLY));
+    setTontineDuration(String(DEFAULT_TONTINE_DURATION));
+    setTontineStart(todayISO());
+    setTontineTone(TONTINE_PALETTES[0].id);
+    setTontineFillElapsed(false);
+  }
+
+  function saveTontine(event: React.FormEvent) {
+    event.preventDefault();
+    const monthly = parseCfa(tontineMonthly);
+    const duration = Math.round(Number(tontineDuration.replace(",", ".")));
+    if (!tontineName.trim() || !Number.isFinite(monthly) || monthly <= 0) return;
+    if (!Number.isFinite(duration) || duration < 1 || duration > TONTINE_MAX_DURATION) return;
+    const startDate = tontineStart || todayISO();
+    const existing = editingTontine ? tontines.find((tontine) => tontine.id === editingTontine) : null;
+    if (existing && duration < existing.amounts.length) {
+      const lost = existing.amounts.slice(duration).reduce((sum, amount) => sum + amount, 0);
+      if (lost > 0 && !window.confirm(`Réduire la durée à ${duration} mois supprimera ${fmtCfa(lost)} FCFA déjà saisis sur les mois suivants. Continuer ?`)) return;
+    }
+    const amounts = Array.from({ length: duration }, (_, index) => {
+      const raw = existing?.amounts[index];
+      return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+    });
+    if (tontineFillElapsed) {
+      const elapsed = tontineCurrentMonth(startDate, duration);
+      for (let index = 0; index < elapsed; index += 1) amounts[index] = Math.round(monthly);
+    }
+    const entry: Tontine = {
+      id: editingTontine ?? `tontine-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: tontineName.trim().toUpperCase(),
+      monthly: Math.round(monthly),
+      startDate,
+      duration,
+      tone: TONTINE_PALETTES.some((palette) => palette.id === tontineTone) ? tontineTone : TONTINE_PALETTES[0].id,
+      amounts,
+    };
+    setTontines((current) => (editingTontine ? current.map((tontine) => (tontine.id === editingTontine ? entry : tontine)) : [entry, ...current]));
+    closeTontineModal();
+  }
+
+  function removeTontine(tontine: Tontine) {
+    if (!window.confirm(`Supprimer la tontine « ${tontine.name} » et tous ses montants ?`)) return;
+    setTontines((current) => current.filter((item) => item.id !== tontine.id));
   }
 
   const todayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
@@ -1206,15 +1287,19 @@ export default function FinanceHome() {
             <div>
               <div className={styles.kicker}>TONTINES · {todayLabel.toUpperCase()}</div>
               <h1>Vos tontines,<br /><em>mois après mois.</em></h1>
-              <p>ASSETOU et BINTOU · 10 mois chacune · les mois écoulés sont préremplis, complétez les suivants.</p>
+              <p>Créez, suivez et ajustez vos tontines — cotisation, durée, versements et progression, tout reste sur cet appareil.</p>
             </div>
             <div className={styles.headingButtons}>
-              <Button variant="outline" onClick={fillElapsedMonths}>
+              <Button variant="outline" onClick={fillElapsedMonths} disabled={tontineCards.length === 0}>
                 <Sparkles size={15} /> Remplir les mois écoulés
+              </Button>
+              <Button onClick={() => openTontine()}>
+                <Plus size={16} /> Nouvelle tontine
               </Button>
             </div>
           </div>
 
+          {tontineCards.length > 0 ? (
           <section className={styles.tontineStats}>
             <article className={styles.tontineStat} style={{ "--tone-a": "#FFD166", "--tone-b": "#EF476F" } as CSSProperties}>
               <div className={styles.statLabel}>
@@ -1239,10 +1324,20 @@ export default function FinanceHome() {
               <div className={styles.miniLine}><span style={{ width: `${tontineSummary.progress}%` }} /></div>
             </article>
           </section>
+          ) : null}
 
+          {tontineCards.length === 0 ? (
+          <section className={styles.panel}>
+            <div className={styles.empty}>
+              <b>Aucune tontine pour l'instant</b>
+              <p>Créez votre première tontine : nom, cotisation mensuelle, durée, date de début et couleur. Les mois écoulés pourront être préremplis.</p>
+              <Button onClick={() => openTontine()}><Plus size={15} /> Créer une tontine</Button>
+            </div>
+          </section>
+          ) : (
           <section className={styles.tontineGrid}>
             {tontineCards.map((card) => {
-              const tone = toneOf(card.id);
+              const tone = toneOf(card.tone);
               return (
                 <article
                   key={card.id}
@@ -1254,10 +1349,20 @@ export default function FinanceHome() {
                       <span className={styles.tontineMonogram}>{card.name.slice(0, 1)}</span>
                       <div>
                         <b>{card.name}</b>
-                        <small>{TONTINE_DURATION} mois · {fmtCfa(card.monthly)} FCFA / mois</small>
+                        <small>{card.duration} mois · {fmtCfa(card.monthly)} FCFA / mois</small>
                       </div>
                     </div>
-                    <span className={styles.tontineBadge}>Mois {card.currentMonth} / {TONTINE_DURATION}</span>
+                    <div className={styles.tontineCardActions}>
+                      <span className={styles.tontineBadge}>
+                        {card.currentMonth === 0 ? "À venir" : `Mois ${card.currentMonth} / ${card.duration}`}
+                      </span>
+                      <button className={styles.noteIcon} onClick={() => openTontine(card)} aria-label={`Modifier ${card.name}`} title="Modifier la tontine">
+                        <Pencil size={14} />
+                      </button>
+                      <button className={styles.noteIcon} onClick={() => removeTontine(card)} aria-label={`Supprimer ${card.name}`} title="Supprimer la tontine">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                   <div className={styles.tontineDates}>
                     <CalendarDays size={13} />
@@ -1320,9 +1425,10 @@ export default function FinanceHome() {
               );
             })}
           </section>
+          )}
 
           <div className={styles.tontineNote}>
-            <Sparkles size={14} /> 100 000 FCFA par mois et par tontine · tout reste enregistré sur cet appareil.
+            <Sparkles size={14} /> Chaque tontine garde sa cotisation et sa durée · tout reste enregistré sur cet appareil.
           </div>
           </>
           )}
@@ -1467,6 +1573,68 @@ export default function FinanceHome() {
             <div className={styles.modalActions}>
               <Button type="button" variant="outline" onClick={closePositionModal}>Annuler</Button>
               <Button type="submit">{editingPosition ? "Enregistrer" : "Ajouter la position"}</Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showTontineModal && (
+        <div className={styles.overlay} onClick={closeTontineModal}>
+          <form className={styles.modal} onSubmit={saveTontine} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.modalTop}>
+              <div>
+                <div className={styles.kicker}>TONTINES</div>
+                <h2>{editingTontine ? "Modifier la tontine" : "Nouvelle tontine"}</h2>
+              </div>
+              <button type="button" onClick={closeTontineModal} aria-label="Fermer">×</button>
+            </div>
+            <label>
+              Nom
+              <Input value={tontineName} onChange={(event) => setTontineName(event.target.value)} placeholder="Ex. FATOU" maxLength={40} aria-label="Nom de la tontine" required />
+            </label>
+            <label>
+              Cotisation mensuelle (FCFA)
+              <Input value={tontineMonthly} onChange={(event) => setTontineMonthly(event.target.value)} placeholder="Ex. 100 000" inputMode="decimal" aria-label="Cotisation mensuelle en FCFA" required />
+            </label>
+            <label>
+              Durée (mois)
+              <Input
+                type="number"
+                min={1}
+                max={TONTINE_MAX_DURATION}
+                value={tontineDuration}
+                onChange={(event) => setTontineDuration(event.target.value)}
+                aria-label="Durée en mois"
+                required
+              />
+            </label>
+            <label>
+              Date de début
+              <Input type="date" value={tontineStart} onChange={(event) => setTontineStart(event.target.value)} aria-label="Date de début de la tontine" />
+            </label>
+            <label className={styles.noteCheck}>
+              <input type="checkbox" checked={tontineFillElapsed} onChange={(event) => setTontineFillElapsed(event.target.checked)} />
+              {editingTontine ? "Mettre à jour les mois écoulés avec cette cotisation" : "Préremplir les mois écoulés avec cette cotisation"}
+            </label>
+            <div className={styles.toneField}>
+              <span>Couleur du graphique</span>
+              <div className={styles.tonePicker}>
+                {TONTINE_PALETTES.map((palette) => (
+                  <button
+                    key={palette.id}
+                    type="button"
+                    className={`${styles.toneSwatch} ${tontineTone === palette.id ? styles.toneSwatchActive : ""}`}
+                    style={{ background: `linear-gradient(135deg, ${palette.from}, ${palette.to})` }}
+                    onClick={() => setTontineTone(palette.id)}
+                    aria-label={palette.label}
+                    title={palette.label}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className={styles.modalActions}>
+              <Button type="button" variant="outline" onClick={closeTontineModal}>Annuler</Button>
+              <Button type="submit">{editingTontine ? "Enregistrer" : "Créer la tontine"}</Button>
             </div>
           </form>
         </div>
