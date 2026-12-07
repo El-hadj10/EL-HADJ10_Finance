@@ -14,6 +14,7 @@ type Props = {
   from: string;
   to: string;
   formatValue: (value: number) => string;
+  symbol?: string;
   title: string;
 };
 
@@ -57,7 +58,7 @@ const compact = (value: number) => {
   return String(Math.round(value));
 };
 
-export function TontineChart({ data, target, from, to, formatValue, title }: Props) {
+export function TontineChart({ data, target, from, to, formatValue, symbol = "FCFA", title }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [active, setActive] = useState<number | null>(null);
@@ -172,7 +173,7 @@ export function TontineChart({ data, target, from, to, formatValue, title }: Pro
               opacity="0.8"
             />
             <text x={PAD.left + plotWidth} y={yAt(target) - 5} textAnchor="end" fontSize={8} fill="var(--accent)">
-              objectif {formatValue(target)} FCFA
+              objectif {formatValue(target)} {symbol}
             </text>
           </g>
         ) : null}
@@ -267,7 +268,7 @@ export function TontineChart({ data, target, from, to, formatValue, title }: Pro
                 height={plotHeight + 18}
                 fill="transparent"
               >
-                <title>{`${point.full} — ${formatValue(point.amount)} FCFA`}</title>
+                <title>{`${point.full} — ${formatValue(point.amount)} ${symbol}`}</title>
               </rect>
               {index % labelStep === 0 || point.current || index === count - 1 ? (
                 <text
@@ -293,7 +294,7 @@ export function TontineChart({ data, target, from, to, formatValue, title }: Pro
               {activePoint.full}
             </text>
             <text x={13} y={35} fontSize={13} fontWeight={700} fill="var(--foreground)">
-              {formatValue(activePoint.amount)} FCFA
+              {formatValue(activePoint.amount)} {symbol}
             </text>
             <text x={13} y={50} fontSize={8} fill={activePoint.paid ? "var(--success-foreground)" : "var(--muted-foreground)"}>
               {activePoint.paid ? (activePoint.current ? "Versé · mois en cours" : "Versé") : activePoint.current ? "Mois en cours · à verser" : "À venir"}

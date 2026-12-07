@@ -3,15 +3,15 @@ import { Fingerprint } from "lucide-react";
 import { biometric } from "../lib/biometric";
 import styles from "./LockScreen.module.css";
 
-export function BootScreen() {
+export function BootScreen({ mark = "F" }: { mark?: string }) {
   return (
     <div className={styles.boot} aria-hidden="true">
-      <div className={styles.bootMark}>10</div>
+      <div className={styles.bootMark}>{mark}</div>
     </div>
   );
 }
 
-export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
+export function LockScreen({ onUnlocked, appName = "Finance", mark = "F" }: { onUnlocked: () => void; appName?: string; mark?: string }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const attempted = useRef(false);
@@ -44,9 +44,9 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   return (
     <div className={styles.lock}>
       <div className={styles.badge}>
-        <div className={styles.mark}>10</div>
+        <div className={styles.mark}>{mark}</div>
         <div>
-          <b>EL-HADJ10</b>
+          <b>{appName.toUpperCase()}</b>
           <span>FINANCE</span>
         </div>
       </div>

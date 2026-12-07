@@ -7,6 +7,7 @@ type Props = {
   max: number;
   ticks: number[];
   formatValue: (value: number) => string;
+  symbol?: string;
 };
 
 const PAD = { top: 12, right: 8, bottom: 20, left: 34 };
@@ -47,7 +48,7 @@ function smoothPath(points: [number, number][]): string {
   return path;
 }
 
-export function FlowChart({ data, max, ticks, formatValue }: Props) {
+export function FlowChart({ data, max, ticks, formatValue, symbol = "€" }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [active, setActive] = useState<number | null>(null);
@@ -195,7 +196,7 @@ export function FlowChart({ data, max, ticks, formatValue }: Props) {
                 {activePoint.label}
               </text>
               <text x={10} y={29} fontSize={11} fontWeight={600} fill="var(--foreground)">
-                {formatValue(activePoint.income)} €
+                {formatValue(activePoint.income)} {symbol}
               </text>
             </g>
           </>

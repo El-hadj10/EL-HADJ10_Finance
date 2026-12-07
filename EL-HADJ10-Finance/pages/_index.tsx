@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Ellipsis, HandCoins, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Ellipsis, HandCoins, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Settings, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
@@ -7,16 +7,19 @@ import { Badge } from "../components/Badge";
 import { FlowChart } from "../components/FlowChart";
 import { TontineChart } from "../components/TontineChart";
 import { BootScreen, LockScreen } from "../components/LockScreen";
+import { Onboarding } from "../components/Onboarding";
 import { biometric } from "../lib/biometric";
+import { currencyInfo, currencyList, formatCurrencyNumber } from "../lib/currency";
+import { appMarkOf, DEFAULT_TAGLINE, initialsOf, loadProfile, saveProfile, type Profile } from "../lib/profile";
 import styles from "./_index.module.css";
-import coverBanner from "../images/cover_finance.webp";
-import coverBannerNarrow from "../images/cover_finance-1152.webp";
+import coverBanner from "../images/cover_neutral.webp";
+import coverBannerNarrow from "../images/cover_neutral-1152.webp";
 
 type Kind = "in" | "out";
 type Tx = { id: string; name: string; detail: string; date: string; amount: number; kind: Kind; tag: string };
 type Note = { id: string; title: string; body: string; date: string; pinned: boolean };
-type Currency = "EUR" | "USD";
-type Position = { id: string; ticker: string; broker?: string; currency?: Currency; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
+type Currency = string;
+type Position = { id: string; ticker: string; broker?: string; currency?: Currency; fx?: number; name: string; quantity: number; buyPrice: number; buyDate: string; price: number };
 type Tontine = { id: string; name: string; monthly: number; startDate: string; duration: number; tone: string; amounts: number[] };
 
 const STORAGE_KEY = "elhadj10.finance.operations.v1";
@@ -26,7 +29,6 @@ const FX_KEY = "elhadj10.finance.fx.v1";
 const TONTINES_KEY = "elhadj10.finance.tontines.v1";
 const THEME_KEY = "elhadj10.finance.theme";
 const DEFAULT_TONTINE_DURATION = 10;
-const TONTINE_MONTHLY = 100000;
 const TONTINE_MAX_DURATION = 60;
 type Theme = "light" | "dark";
 
@@ -44,8 +46,6 @@ const MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "jui
 
 const fmtNum = (n: number) =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n).replace(/\u202f|\u00a0/g, " ");
-const fmtCfa = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n)).replace(/\u202f|\u00a0/g, " ");
 const parseCfa = (raw: string) => Number(raw.replace(/\s/g, "").replace(/\./g, "").replace(",", "."));
 const fmtDate = (iso: string) => {
   const d = new Date(`${iso}T00:00:00`);
@@ -54,7 +54,7 @@ const fmtDate = (iso: string) => {
 };
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const parseAmount = (raw: string) => Number(raw.replace(/\s/g, "").replace(",", "."));
-const symbolOf = (currency: Currency) => (currency === "USD" ? "$" : "€");
+const symbolOf = (currency: Currency) => currencyInfo(currency).symbol;
 
 function loadRate(): string {
   try {
@@ -111,7 +111,8 @@ function isPosition(value: unknown): value is Position {
     Number.isFinite(p.buyPrice) &&
     typeof p.buyDate === "string" &&
     (p.broker === undefined || typeof p.broker === "string") &&
-    (p.currency === undefined || p.currency === "EUR" || p.currency === "USD") &&
+    (p.currency === undefined || (typeof p.currency === "string" && /^[A-Z]{3}$/.test(p.currency))) &&
+    (p.fx === undefined || (typeof p.fx === "number" && Number.isFinite(p.fx) && p.fx > 0)) &&
     typeof p.price === "number" &&
     Number.isFinite(p.price)
   );
@@ -140,24 +141,15 @@ const TONTINE_PALETTES = [
 const LEGACY_TONES: Record<string, string> = { assetou: "sunset", bintou: "ocean" };
 const toneOf = (id: string) => TONTINE_PALETTES.find((tone) => tone.id === id) ?? TONTINE_PALETTES[0];
 
-/** Les deux tontines d'El-hadj : 100 000 FCFA par mois sur 10 mois. */
+/** Aucune tontine préremplie : chaque utilisateur crée les siennes. */
 function defaultTontines(): Tontine[] {
-  const make = (id: string, name: string, startDate: string, paidMonths: number, tone: string): Tontine => ({
-    id,
-    name,
-    monthly: TONTINE_MONTHLY,
-    startDate,
-    duration: DEFAULT_TONTINE_DURATION,
-    tone,
-    amounts: Array.from({ length: DEFAULT_TONTINE_DURATION }, (_, index) => (index < paidMonths ? TONTINE_MONTHLY : 0)),
-  });
-  return [make("assetou", "ASSETOU", "2026-08-01", 5, "sunset"), make("bintou", "BINTOU", "2026-07-01", 6, "ocean")];
+  return [];
 }
 
 function normalizeTontine(value: unknown): Tontine | null {
   const t = value as Partial<Tontine>;
   if (!t || typeof t.id !== "string" || typeof t.name !== "string" || typeof t.startDate !== "string") return null;
-  const monthly = typeof t.monthly === "number" && Number.isFinite(t.monthly) && t.monthly > 0 ? t.monthly : TONTINE_MONTHLY;
+  const monthly = typeof t.monthly === "number" && Number.isFinite(t.monthly) && t.monthly > 0 ? t.monthly : 0;
   const duration =
     typeof t.duration === "number" && Number.isFinite(t.duration)
       ? Math.max(1, Math.min(TONTINE_MAX_DURATION, Math.round(t.duration)))
@@ -260,7 +252,7 @@ export default function FinanceHome() {
   const [showTontineModal, setShowTontineModal] = useState(false);
   const [editingTontine, setEditingTontine] = useState<string | null>(null);
   const [tontineName, setTontineName] = useState("");
-  const [tontineMonthly, setTontineMonthly] = useState(String(TONTINE_MONTHLY));
+  const [tontineMonthly, setTontineMonthly] = useState("");
   const [tontineDuration, setTontineDuration] = useState(String(DEFAULT_TONTINE_DURATION));
   const [tontineStart, setTontineStart] = useState(todayISO());
   const [tontineTone, setTontineTone] = useState(TONTINE_PALETTES[0].id);
@@ -270,20 +262,31 @@ export default function FinanceHome() {
   const [posTicker, setPosTicker] = useState("");
   const [posBroker, setPosBroker] = useState("");
   const [posCurrency, setPosCurrency] = useState<Currency>("EUR");
-  const [fxInput, setFxInput] = useState(() => loadRate());
+  const [posFx, setPosFx] = useState("");
+  const legacyUsdRate = useMemo(() => {
+    const parsed = parseAmount(loadRate());
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+  }, []);
   const [posName, setPosName] = useState("");
   const [posQty, setPosQty] = useState("");
   const [posBuy, setPosBuy] = useState("");
   const [posPrice, setPosPrice] = useState("");
   const [posDate, setPosDate] = useState(todayISO());
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profName, setProfName] = useState("");
+  const [profAppName, setProfAppName] = useState("");
+  const [profTagline, setProfTagline] = useState("");
+  const [profCurrency, setProfCurrency] = useState("EUR");
   const [locked, setLocked] = useState<boolean | null>(null);
   const protectionAvailable = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!Capacitor.isNativePlatform()) {
+      // Premier lancement : l'accueil de personnalisation passe avant tout.
+      if (!loadProfile() || !Capacitor.isNativePlatform()) {
         if (!cancelled) setLocked(false);
         return;
       }
@@ -330,6 +333,10 @@ export default function FinanceHome() {
   }, [theme]);
 
   useEffect(() => {
+    if (profile) document.title = `${profile.appName} — Finance`;
+  }, [profile]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
     } catch {
@@ -360,14 +367,6 @@ export default function FinanceHome() {
       /* stockage indisponible : les tontines restent en mémoire */
     }
   }, [tontines]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(FX_KEY, fxInput);
-    } catch {
-      /* stockage indisponible : le taux reste en mémoire */
-    }
-  }, [fxInput]);
 
   const totals = useMemo(() => {
     const income = transactions.filter((t) => t.kind === "in").reduce((sum, t) => sum + t.amount, 0);
@@ -465,19 +464,28 @@ export default function FinanceHome() {
 
   const pinnedCount = notes.filter((note) => note.pinned).length;
 
-  const usdRate = useMemo(() => {
-    const parsed = parseAmount(fxInput);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-  }, [fxInput]);
+  const activeCurrency = profile?.currency ?? "EUR";
+  const activeSymbol = currencyInfo(activeCurrency).symbol;
+  const fmtMoney = (value: number) => formatCurrencyNumber(value, activeCurrency);
 
-  const toEur = (amount: number, currency?: Currency) => (currency === "USD" ? amount * usdRate : amount);
+  /** Taux de conversion d'une position vers la devise principale. */
+  const rateOf = (position: Position): number => {
+    if (!position.currency || position.currency === activeCurrency) return 1;
+    if (typeof position.fx === "number" && Number.isFinite(position.fx) && position.fx > 0) return position.fx;
+    return position.currency === "USD" ? legacyUsdRate : 1;
+  };
+  const toMain = (amount: number, currency?: Currency, fx?: number) => {
+    if (!currency || currency === activeCurrency) return amount;
+    const rate = typeof fx === "number" && Number.isFinite(fx) && fx > 0 ? fx : currency === "USD" ? legacyUsdRate : 1;
+    return amount * rate;
+  };
 
   const portfolio = useMemo(() => {
-    const rows = [...positions].sort((a, b) => toEur(b.price * b.quantity, b.currency) - toEur(a.price * a.quantity, a.currency));
-    const cost = rows.reduce((sum, p) => sum + toEur(p.buyPrice * p.quantity, p.currency), 0);
-    const value = rows.reduce((sum, p) => sum + toEur(p.price * p.quantity, p.currency), 0);
+    const rows = [...positions].sort((a, b) => toMain(b.price * b.quantity, b.currency, b.fx) - toMain(a.price * a.quantity, a.currency, a.fx));
+    const cost = rows.reduce((sum, p) => sum + toMain(p.buyPrice * p.quantity, p.currency, p.fx), 0);
+    const value = rows.reduce((sum, p) => sum + toMain(p.price * p.quantity, p.currency, p.fx), 0);
     return { rows, cost, value, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : null };
-  }, [positions, usdRate]);
+  }, [positions, activeCurrency, legacyUsdRate]);
 
   const tontineCards = useMemo(
     () =>
@@ -588,7 +596,9 @@ export default function FinanceHome() {
     setEditingPosition(position?.id ?? null);
     setPosTicker(position?.ticker ?? "");
     setPosBroker(position?.broker ?? "");
-    setPosCurrency(position?.currency ?? "EUR");
+    const currency = position?.currency ?? activeCurrency;
+    setPosCurrency(currency);
+    setPosFx(position ? (position.currency && position.currency !== activeCurrency ? String(rateOf(position)).replace(".", ",") : "") : "");
     setPosName(position?.name ?? "");
     setPosQty(position ? String(position.quantity).replace(".", ",") : "");
     setPosBuy(position ? String(position.buyPrice).replace(".", ",") : "");
@@ -602,7 +612,8 @@ export default function FinanceHome() {
     setEditingPosition(null);
     setPosTicker("");
     setPosBroker("");
-    setPosCurrency("EUR");
+    setPosCurrency(activeCurrency);
+    setPosFx("");
     setPosName("");
     setPosQty("");
     setPosBuy("");
@@ -617,11 +628,14 @@ export default function FinanceHome() {
     const price = posPrice.trim() ? parseAmount(posPrice) : buyPrice;
     if (!posName.trim() || !Number.isFinite(quantity) || quantity <= 0) return;
     if (!Number.isFinite(buyPrice) || buyPrice < 0 || !Number.isFinite(price) || price < 0) return;
+    const rawFx = parseAmount(posFx);
+    const fx = posCurrency === activeCurrency ? 1 : Number.isFinite(rawFx) && rawFx > 0 ? rawFx : undefined;
     const entry: Position = {
       id: editingPosition ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       ticker: posTicker.trim().toUpperCase(),
       broker: posBroker.trim(),
       currency: posCurrency,
+      fx,
       name: posName.trim(),
       quantity,
       buyPrice,
@@ -666,7 +680,7 @@ export default function FinanceHome() {
   function openTontine(tontine?: Tontine) {
     setEditingTontine(tontine?.id ?? null);
     setTontineName(tontine?.name ?? "");
-    setTontineMonthly(tontine ? String(tontine.monthly) : String(TONTINE_MONTHLY));
+    setTontineMonthly(tontine ? String(tontine.monthly) : "");
     setTontineDuration(tontine ? String(tontine.duration) : String(DEFAULT_TONTINE_DURATION));
     setTontineStart(tontine?.startDate ?? todayISO());
     setTontineTone(tontine?.tone ?? TONTINE_PALETTES[tontines.length % TONTINE_PALETTES.length].id);
@@ -678,7 +692,7 @@ export default function FinanceHome() {
     setShowTontineModal(false);
     setEditingTontine(null);
     setTontineName("");
-    setTontineMonthly(String(TONTINE_MONTHLY));
+    setTontineMonthly("");
     setTontineDuration(String(DEFAULT_TONTINE_DURATION));
     setTontineStart(todayISO());
     setTontineTone(TONTINE_PALETTES[0].id);
@@ -695,7 +709,7 @@ export default function FinanceHome() {
     const existing = editingTontine ? tontines.find((tontine) => tontine.id === editingTontine) : null;
     if (existing && duration < existing.amounts.length) {
       const lost = existing.amounts.slice(duration).reduce((sum, amount) => sum + amount, 0);
-      if (lost > 0 && !window.confirm(`Réduire la durée à ${duration} mois supprimera ${fmtCfa(lost)} FCFA déjà saisis sur les mois suivants. Continuer ?`)) return;
+      if (lost > 0 && !window.confirm(`Réduire la durée à ${duration} mois supprimera ${fmtMoney(lost)} ${activeSymbol} déjà saisis sur les mois suivants. Continuer ?`)) return;
     }
     const amounts = Array.from({ length: duration }, (_, index) => {
       const raw = existing?.amounts[index];
@@ -723,20 +737,57 @@ export default function FinanceHome() {
     setTontines((current) => current.filter((item) => item.id !== tontine.id));
   }
 
+  function openProfile() {
+    if (!profile) return;
+    setProfName(profile.name);
+    setProfAppName(profile.appName);
+    setProfTagline(profile.tagline);
+    setProfCurrency(profile.currency);
+    setShowProfileModal(true);
+  }
+
+  function saveProfileForm(event: React.FormEvent) {
+    event.preventDefault();
+    if (!profile) return;
+    const next: Profile = {
+      ...profile,
+      name: profName.trim() || profile.name,
+      appName: (profAppName.trim() || profile.appName).slice(0, 32),
+      currency: profCurrency,
+      tagline: profTagline.trim() || DEFAULT_TAGLINE,
+    };
+    saveProfile(next);
+    setProfile(next);
+    setShowProfileModal(false);
+  }
+
   const todayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const deltaLabel = (value: number | null, suffix: string) =>
     value === null ? <small>pas de mois précédent</small> : <><small>{value >= 0 ? "+" : "−"} {Math.abs(value).toFixed(1).replace(".", ",")} % {suffix}</small></>;
 
-  if (locked === null) return <BootScreen />;
-  if (locked) return <LockScreen onUnlocked={() => setLocked(false)} />;
+  if (!profile) {
+    return (
+      <Onboarding
+        onDone={(next) => {
+          saveProfile(next);
+          setProfile(next);
+          setLocked(false);
+        }}
+      />
+    );
+  }
+
+  const mark = appMarkOf(profile.appName);
+  if (locked === null) return <BootScreen mark={mark} />;
+  if (locked) return <LockScreen onUnlocked={() => setLocked(false)} appName={profile.appName} mark={mark} />;
 
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <div className={styles.logo}>
-          <div className={styles.logoMark}>10</div>
+          <div className={styles.logoMark}>{mark}</div>
           <div>
-            <b>EL-HADJ10</b>
+            <b>{profile.appName.toUpperCase()}</b>
             <span>FINANCE &amp; CAPITAL</span>
           </div>
         </div>
@@ -762,32 +813,32 @@ export default function FinanceHome() {
         </nav>
         <div className={styles.sidebarBottom}>
           <div className={styles.quote}>
-            <span>LA SIGNATURE EL-HADJ10</span>
-            <p>Foi. Discipline.<br /><i>Excellence.</i></p>
-            <div>— La vision financière</div>
+            <span>VOTRE DEVISE</span>
+            <p>{profile.tagline}</p>
+            <div>— {profile.name}</div>
           </div>
-          <div className={styles.user}>
-            <div className={styles.userAvatar}>OK</div>
+          <button type="button" className={styles.user} onClick={openProfile} title="Modifier mon profil">
+            <div className={styles.userAvatar}>{initialsOf(profile.name)}</div>
             <div>
-              <b>Ousmane Kone</b>
-              <span>Direction</span>
+              <b>{profile.name}</b>
+              <span>Mon espace</span>
             </div>
             <Ellipsis size={18} />
-          </div>
+          </button>
         </div>
       </aside>
 
       <main className={styles.main}>
         <header className={styles.topbar}>
           <div className={styles.topBrand}>
-            <div className={styles.logoMark}>10</div>
+            <div className={styles.logoMark}>{mark}</div>
             <div>
-              <b>EL-HADJ10</b>
+              <b>{profile.appName.toUpperCase()}</b>
               <span>FINANCE</span>
             </div>
           </div>
           <div className={styles.crumb}>
-            EL-HADJ10 <span>/</span> <b>{view === "notes" ? "Carnet de notes" : view === "portfolio" ? "Portefeuille" : view === "tontines" ? "Tontines" : "Vue générale"}</b>
+            {profile.appName} <span>/</span> <b>{view === "notes" ? "Carnet de notes" : view === "portfolio" ? "Portefeuille" : view === "tontines" ? "Tontines" : "Vue générale"}</b>
           </div>
           <div className={styles.topRight}>
             <button
@@ -822,10 +873,20 @@ export default function FinanceHome() {
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
+            <button
+              className={styles.themeToggle}
+              onClick={openProfile}
+              aria-label="Mon profil"
+              title="Mon profil"
+            >
+              <Settings size={18} />
+            </button>
             <button className={styles.bell} aria-label="Notifications">
               <Bell size={18} />
             </button>
-            <div className={styles.avatar}>OK</div>
+            <button type="button" className={styles.avatar} onClick={openProfile} aria-label="Modifier mon profil" title="Modifier mon profil">
+              {initialsOf(profile.name)}
+            </button>
           </div>
         </header>
 
@@ -835,7 +896,7 @@ export default function FinanceHome() {
           <div className={styles.hero}>
           <div className={styles.heading}>
             <div>
-              <div className={styles.kicker}>PILOTAGE FINANCIER · {todayLabel.toUpperCase()}</div>
+              <div className={styles.kicker}>BONJOUR {profile.name.split(/\s+/)[0].toUpperCase()} · {todayLabel.toUpperCase()}</div>
               <h1>Votre capital,<br /><em>en perspective.</em></h1>
               <p>Une vision claire de vos finances, à partir des opérations que vous enregistrez.</p>
             </div>
@@ -856,7 +917,7 @@ export default function FinanceHome() {
                 width={1400}
                 height={788}
                 decoding="async"
-                alt="EL-HADJ10 Finance"
+                alt={profile.appName}
               />
             </div>
           </div>
@@ -867,7 +928,7 @@ export default function FinanceHome() {
                 TRÉSORERIE DISPONIBLE <span><Wallet size={17} /></span>
               </div>
               <div className={styles.bigNumber}>
-                {fmtNum(totals.balance)} <small>€</small>
+                {fmtNum(totals.balance)} <small>{activeSymbol}</small>
               </div>
               <div className={styles.statChange}>
                 <small style={{ marginLeft: 0 }}>
@@ -884,7 +945,7 @@ export default function FinanceHome() {
                 REVENUS <span><ArrowDownLeft size={17} /></span>
               </div>
               <div className={styles.number}>
-                {fmtNum(monthly.income)} <small>€</small>
+                {fmtNum(monthly.income)} <small>{activeSymbol}</small>
               </div>
               <div className={styles.statChange}>
                 <ArrowUpRight size={13} /> {monthly.incomeDelta === null ? <small>ce mois-ci</small> : deltaLabel(monthly.incomeDelta, "vs mois dernier")}
@@ -896,7 +957,7 @@ export default function FinanceHome() {
                 DÉPENSES <span><ArrowUpRight size={17} /></span>
               </div>
               <div className={styles.number}>
-                {fmtNum(monthly.expenses)} <small>€</small>
+                {fmtNum(monthly.expenses)} <small>{activeSymbol}</small>
               </div>
               <div className={styles.statChange}>
                 {monthly.expensesDelta === null ? <small>ce mois-ci</small> : <>{monthly.expensesDelta >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownLeft size={13} />} {deltaLabel(monthly.expensesDelta, "vs mois dernier")}</>}
@@ -910,7 +971,7 @@ export default function FinanceHome() {
                 RÉSULTAT NET <span><TrendingUp size={17} /></span>
               </div>
               <div className={styles.number}>
-                {fmtNum(monthly.net)} <small>€</small>
+                {fmtNum(monthly.net)} <small>{activeSymbol}</small>
               </div>
               <div className={styles.statChange}>
                 <small>{monthly.income > 0 ? `marge ${Math.round((monthly.net / monthly.income) * 100)} %` : `sur ${monthly.label}`}</small>
@@ -932,12 +993,12 @@ export default function FinanceHome() {
                 <button className={styles.more} aria-label="Options"><Ellipsis size={20} /></button>
               </div>
               <div className={styles.chartLegend}>
-                <strong>{fmtNum(chartIncome)} €</strong>
+                <strong>{fmtNum(chartIncome)} {activeSymbol}</strong>
                 <Badge variant="success">Revenus</Badge>
                 <span>cumulés sur la période</span>
               </div>
               <div className={styles.chart}>
-                <FlowChart data={chartData} max={chartScale.max} ticks={chartScale.ticks} formatValue={fmtNum} />
+                <FlowChart data={chartData} max={chartScale.max} ticks={chartScale.ticks} formatValue={fmtNum} symbol={activeSymbol} />
               </div>
               <div className={styles.chartFoot}>
                 <span><i /> Revenus</span>
@@ -956,7 +1017,7 @@ export default function FinanceHome() {
               </div>
               <div className={styles.budgetTotal}>
                 <span>Dépenses enregistrées</span>
-                <b>{fmtNum(totals.expenses)} €</b>
+                <b>{fmtNum(totals.expenses)} {activeSymbol}</b>
               </div>
               {breakdown.length === 0 ? (
                 <div className={styles.empty}>Aucune dépense enregistrée pour l'instant.</div>
@@ -965,7 +1026,7 @@ export default function FinanceHome() {
                   <div className={styles.budget} key={item.label}>
                     <div>
                       <span>{item.label}</span>
-                      <b>{fmtNum(item.value)} €</b>
+                      <b>{fmtNum(item.value)} {activeSymbol}</b>
                     </div>
                     <div className={styles.track}><i style={{ width: `${item.pct}%` }} /></div>
                     <small>{item.pct}% des dépenses</small>
@@ -1035,7 +1096,7 @@ export default function FinanceHome() {
                         <td className={styles.cDate}>{fmtDate(t.date)}</td>
                         <td className={styles.cTag}><Badge variant="secondary">{t.tag}</Badge></td>
                         <td className={`${styles.cAmount} ${t.kind === "in" ? styles.inAmount : styles.outAmount}`}>
-                          {t.kind === "in" ? "+" : "−"} {fmtNum(t.amount)} €
+                          {t.kind === "in" ? "+" : "−"} {fmtNum(t.amount)} {activeSymbol}
                         </td>
                         <td className={styles.cActions}>
                           <button className={styles.delete} onClick={() => removeTransaction(t)} aria-label={`Supprimer ${t.name}`}>
@@ -1150,7 +1211,7 @@ export default function FinanceHome() {
                 VALEUR DU PORTEFEUILLE <span><TrendingUp size={17} /></span>
               </div>
               <div className={styles.bigNumber}>
-                {fmtNum(portfolio.value)} <small>€</small>
+                {fmtNum(portfolio.value)} <small>{activeSymbol}</small>
               </div>
               <div className={styles.statChange}>
                 <small style={{ marginLeft: 0 }}>
@@ -1167,7 +1228,7 @@ export default function FinanceHome() {
                 COÛT INVESTI <span><Wallet size={17} /></span>
               </div>
               <div className={styles.number}>
-                {fmtNum(portfolio.cost)} <small>€</small>
+                {fmtNum(portfolio.cost)} <small>{activeSymbol}</small>
               </div>
               <div className={styles.statChange}>
                 <small style={{ marginLeft: 0 }}>prix d'achat × quantité</small>
@@ -1178,7 +1239,7 @@ export default function FinanceHome() {
                 PLUS-VALUE LATENTE <span><ArrowUpRight size={17} /></span>
               </div>
               <div className={`${styles.number} ${portfolio.gain >= 0 ? styles.inAmount : styles.outAmount}`}>
-                {portfolio.gain >= 0 ? "+" : "−"} {fmtNum(Math.abs(portfolio.gain))} <small>€</small>
+                {portfolio.gain >= 0 ? "+" : "−"} {fmtNum(Math.abs(portfolio.gain))} <small>{activeSymbol}</small>
               </div>
               <div className={styles.statChange}>
                 {portfolio.gainPct === null ? (
@@ -1203,11 +1264,6 @@ export default function FinanceHome() {
                 <p>Quantité, prix d'achat et cours actuel — modifiables à tout moment.</p>
               </div>
               <div className={styles.tools}>
-                <div className={styles.fx}>
-                  <span>1 $ =</span>
-                  <Input value={fxInput} onChange={(event) => setFxInput(event.target.value)} inputMode="decimal" placeholder="0,92" aria-label="Taux de change dollar vers euro" />
-                  <span>€</span>
-                </div>
                 <Button variant="outline" onClick={() => openPosition()}>
                   <Plus size={15} /> Ajouter
                 </Button>
@@ -1216,15 +1272,15 @@ export default function FinanceHome() {
             {portfolio.rows.length === 0 ? (
               <div className={styles.empty}>
                 <b>Aucune position suivie</b>
-                <p>Ajoutez Nvidia (NVDA) ou Anthropic (ANT), puis mettez le cours à jour quand vous le souhaitez.</p>
+                <p>Ajoutez votre première position, puis mettez le cours à jour quand vous le souhaitez.</p>
                 <Button onClick={() => openPosition()}><Plus size={15} /> Ajouter une position</Button>
               </div>
             ) : (
               <div className={styles.positions}>
                 {portfolio.rows.map((position) => {
-                  const currency = position.currency ?? "EUR";
-                  const value = toEur(position.price * position.quantity, currency);
-                  const cost = toEur(position.buyPrice * position.quantity, currency);
+                  const currency = position.currency ?? activeCurrency;
+                  const value = toMain(position.price * position.quantity, currency, position.fx);
+                  const cost = toMain(position.buyPrice * position.quantity, currency, position.fx);
                   const gain = value - cost;
                   const gainPct = cost > 0 ? (gain / cost) * 100 : null;
                   return (
@@ -1261,11 +1317,11 @@ export default function FinanceHome() {
                       </div>
                       <div className={styles.positionFigures}>
                         <div><span>COURS ACTUEL</span><b>{fmtNum(position.price)} {symbolOf(currency)}</b></div>
-                        <div><span>VALEUR</span><b>{fmtNum(value)} €</b></div>
+                        <div><span>VALEUR</span><b>{fmtNum(value)} {activeSymbol}</b></div>
                         <div>
                           <span>PLUS-VALUE</span>
                           <b className={gain >= 0 ? styles.inAmount : styles.outAmount}>
-                            {gain >= 0 ? "+" : "−"} {fmtNum(Math.abs(gain))} €
+                            {gain >= 0 ? "+" : "−"} {fmtNum(Math.abs(gain))} {activeSymbol}
                             {gainPct !== null ? ` (${gainPct >= 0 ? "+" : "−"}${Math.abs(gainPct).toFixed(1).replace(".", ",")} %)` : ""}
                           </b>
                         </div>
@@ -1305,14 +1361,14 @@ export default function FinanceHome() {
               <div className={styles.statLabel}>
                 TOTAL VERSÉ <span><HandCoins size={17} /></span>
               </div>
-              <div className={styles.tontineStatNumber}>{fmtCfa(tontineSummary.paid)} <small>FCFA</small></div>
-              <div className={styles.tontineStatHint}>sur {fmtCfa(tontineSummary.target)} FCFA engagés</div>
+              <div className={styles.tontineStatNumber}>{fmtMoney(tontineSummary.paid)} <small>{activeSymbol}</small></div>
+              <div className={styles.tontineStatHint}>sur {fmtMoney(tontineSummary.target)} {activeSymbol} engagés</div>
             </article>
             <article className={styles.tontineStat} style={{ "--tone-a": "#06D6A0", "--tone-b": "#118AB2" } as CSSProperties}>
               <div className={styles.statLabel}>
                 RESTE À VERSER <span><CalendarDays size={17} /></span>
               </div>
-              <div className={styles.tontineStatNumber}>{fmtCfa(tontineSummary.remaining)} <small>FCFA</small></div>
+              <div className={styles.tontineStatNumber}>{fmtMoney(tontineSummary.remaining)} <small>{activeSymbol}</small></div>
               <div className={styles.tontineStatHint}>{tontineSummary.totalMonths - tontineSummary.paidMonths} mois encore à compléter</div>
             </article>
             <article className={styles.tontineStat} style={{ "--tone-a": "#C7A45B", "--tone-b": "#24583E" } as CSSProperties}>
@@ -1349,7 +1405,7 @@ export default function FinanceHome() {
                       <span className={styles.tontineMonogram}>{card.name.slice(0, 1)}</span>
                       <div>
                         <b>{card.name}</b>
-                        <small>{card.duration} mois · {fmtCfa(card.monthly)} FCFA / mois</small>
+                        <small>{card.duration} mois · {fmtMoney(card.monthly)} {activeSymbol} / mois</small>
                       </div>
                     </div>
                     <div className={styles.tontineCardActions}>
@@ -1375,7 +1431,8 @@ export default function FinanceHome() {
                       target={card.monthly}
                       from={tone.from}
                       to={tone.to}
-                      formatValue={fmtCfa}
+                      formatValue={fmtMoney}
+                      symbol={activeSymbol}
                       title={`Versements mensuels de la tontine ${card.name}`}
                     />
                   </div>
@@ -1385,8 +1442,8 @@ export default function FinanceHome() {
                     <span><i className={styles.legendCurrent} /> Mois en cours</span>
                   </div>
                   <div className={styles.tontineFigures}>
-                    <div><span>VERSÉ</span><b>{fmtCfa(card.paidTotal)} <small>FCFA</small></b></div>
-                    <div><span>RESTE</span><b>{fmtCfa(card.remaining)} <small>FCFA</small></b></div>
+                    <div><span>VERSÉ</span><b>{fmtMoney(card.paidTotal)} <small>{activeSymbol}</small></b></div>
+                    <div><span>RESTE</span><b>{fmtMoney(card.remaining)} <small>{activeSymbol}</small></b></div>
                     <div><span>PROGRESSION</span><b>{card.progress} <small>%</small></b></div>
                   </div>
                   <div className={styles.tontineProgress}><i style={{ width: `${card.progress}%` }} /></div>
@@ -1414,7 +1471,7 @@ export default function FinanceHome() {
                               onChange={(value) => updateTontineAmount(card.id, index, value)}
                               ariaLabel={`Montant de ${month.full} pour ${card.name}`}
                             />
-                            <span>FCFA</span>
+                            <span>{activeSymbol}</span>
                           </div>
                           <small className={styles.monthCellState}>{current ? "En cours" : paid ? "Versé" : "À venir"}</small>
                         </div>
@@ -1434,7 +1491,7 @@ export default function FinanceHome() {
           )}
 
           <footer className={styles.footer}>
-            <span>EL-HADJ10 © 2026 · Foi · Discipline · Excellence</span>
+            <span>{profile.appName} © {new Date().getFullYear()} · {profile.tagline}</span>
             <span>Vos opérations restent sur votre téléphone</span>
           </footer>
         </div>
@@ -1455,7 +1512,7 @@ export default function FinanceHome() {
               <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Ex. Prestation client" required />
             </label>
             <label>
-              Montant (€)
+              Montant ({activeSymbol})
               <Input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Ex. 1250" inputMode="decimal" required />
             </label>
             <label>
@@ -1553,18 +1610,33 @@ export default function FinanceHome() {
             </label>
             <label>
               Devise
-              <select value={posCurrency} onChange={(event) => setPosCurrency(event.target.value as Currency)}>
-                <option value="EUR">Euro (€)</option>
-                <option value="USD">Dollar ($)</option>
+              <select value={posCurrency} onChange={(event) => setPosCurrency(event.target.value)}>
+                {currencyList().map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.name} ({item.code} · {item.symbol})
+                  </option>
+                ))}
               </select>
             </label>
+            {posCurrency !== activeCurrency ? (
+              <label>
+                Taux de conversion — 1 {posCurrency} vaut…
+                <Input
+                  value={posFx}
+                  onChange={(event) => setPosFx(event.target.value)}
+                  placeholder={`Ex. 0,92 ${activeCurrency}`}
+                  inputMode="decimal"
+                  aria-label={`Taux de conversion de ${posCurrency} vers ${activeCurrency}`}
+                />
+              </label>
+            ) : null}
             <label>
               Prix d'achat ({symbolOf(posCurrency)})
-              <Input value={posBuy} onChange={(event) => setPosBuy(event.target.value)} placeholder={posCurrency === "USD" ? "Ex. 186,40" : "Ex. 178,40"} inputMode="decimal" required />
+              <Input value={posBuy} onChange={(event) => setPosBuy(event.target.value)} placeholder="Ex. 186,40" inputMode="decimal" required />
             </label>
             <label>
               Cours actuel ({symbolOf(posCurrency)})
-              <Input value={posPrice} onChange={(event) => setPosPrice(event.target.value)} placeholder={posCurrency === "USD" ? "Ex. 196,20" : "Ex. 188,60"} inputMode="decimal" />
+              <Input value={posPrice} onChange={(event) => setPosPrice(event.target.value)} placeholder="Ex. 196,20" inputMode="decimal" />
             </label>
             <label>
               Date d'achat
@@ -1593,8 +1665,8 @@ export default function FinanceHome() {
               <Input value={tontineName} onChange={(event) => setTontineName(event.target.value)} placeholder="Ex. FATOU" maxLength={40} aria-label="Nom de la tontine" required />
             </label>
             <label>
-              Cotisation mensuelle (FCFA)
-              <Input value={tontineMonthly} onChange={(event) => setTontineMonthly(event.target.value)} placeholder="Ex. 100 000" inputMode="decimal" aria-label="Cotisation mensuelle en FCFA" required />
+              Cotisation mensuelle ({activeSymbol})
+              <Input value={tontineMonthly} onChange={(event) => setTontineMonthly(event.target.value)} placeholder="Ex. 100 000" inputMode="decimal" aria-label={`Cotisation mensuelle en ${activeSymbol}`} required />
             </label>
             <label>
               Durée (mois)
@@ -1635,6 +1707,46 @@ export default function FinanceHome() {
             <div className={styles.modalActions}>
               <Button type="button" variant="outline" onClick={closeTontineModal}>Annuler</Button>
               <Button type="submit">{editingTontine ? "Enregistrer" : "Créer la tontine"}</Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showProfileModal && (
+        <div className={styles.overlay} onClick={() => setShowProfileModal(false)}>
+          <form className={styles.modal} onSubmit={saveProfileForm} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.modalTop}>
+              <div>
+                <div className={styles.kicker}>MON PROFIL</div>
+                <h2>Personnaliser l'espace</h2>
+              </div>
+              <button type="button" onClick={() => setShowProfileModal(false)} aria-label="Fermer">×</button>
+            </div>
+            <label>
+              Votre nom
+              <Input value={profName} onChange={(event) => setProfName(event.target.value)} placeholder="Ex. Awa Diop" maxLength={40} required />
+            </label>
+            <label>
+              Nom de l'application
+              <Input value={profAppName} onChange={(event) => setProfAppName(event.target.value)} placeholder="Ex. Ma Finance" maxLength={32} required />
+            </label>
+            <label>
+              Votre devise personnelle
+              <Input value={profTagline} onChange={(event) => setProfTagline(event.target.value)} placeholder={DEFAULT_TAGLINE} maxLength={64} />
+            </label>
+            <label>
+              Devise principale ({currencyInfo(profCurrency).symbol})
+              <select value={profCurrency} onChange={(event) => setProfCurrency(event.target.value)}>
+                {currencyList().map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.name} ({item.code} · {item.symbol})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className={styles.modalActions}>
+              <Button type="button" variant="outline" onClick={() => setShowProfileModal(false)}>Annuler</Button>
+              <Button type="submit">Enregistrer</Button>
             </div>
           </form>
         </div>

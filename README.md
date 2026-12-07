@@ -1,19 +1,21 @@
 # EL-HADJ10 — Finance
 
 Tableau de bord financier personnel, livré sous forme d'application Android (APK).
-Version en cours : **2.4** (`versionCode 20400`) — paquet `com.elhadj10.finance`.
+Version en cours : **3.0** (`versionCode 30000`) — paquet `com.elhadj10.finance`.
+L'application est **personnalisable** : elle demande son nom, le nom de l'espace et la devise au premier lancement.
 
 ---
 
 ## 1. Installation sur le téléphone
 
 ```bash
-adb install -r EL-HADJ10-Finance.apk
+adb install -r EL-HADJ10-Finance-3.0.0.apk
 ```
 
-L'app s'ouvre sur l'écran de verrouillage : pose ton empreinte (ou utilise le code du téléphone)
-pour accéder au tableau de bord. Taille de l'APK : **4,5 Mo** (build *release*, signée avec la clé
-privée du projet `android/elhadj10-release.jks`).
+Au premier lancement, un accueil en deux étapes demande le nom de l'utilisateur, le nom de
+l'application et la devise principale ; ensuite l'écran de verrouillage s'affiche (empreinte ou code
+du téléphone). Taille de l'APK : **3,9 Mo** (build *release*, signée avec la clé privée du projet
+`android/elhadj10-release.jks`).
 
 > Si l'ancienne APK de *debug* est encore installée, désinstalle-la d'abord — la signature a changé :
 > `adb uninstall com.elhadj10.finance`. La désinstallation efface les opérations locales (l'app est
@@ -27,6 +29,19 @@ Quatre vues — tableau de bord, portefeuille d'actions, tontines et carnet de n
 Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès réseau**
 (l'APK ne demande même pas la permission `INTERNET`).
 
+### Personnalisation au premier lancement
+
+- **Étape 1 — vous** : nom affiché (avatar à initiales, salutation du tableau de bord, pied de page),
+  nom de l'application (barre latérale, barre supérieure, titre du document), devise personnelle
+  facultative (la phrase affichée dans la barre latérale).
+- **Étape 2 — votre monnaie** : les **158 devises ISO 4217** connues du moteur (franc CFA, naira,
+  cedi, dirham, yen, won, roupie, réal, dinar koweïtien, kina, kip, vatu…), avec recherche par nom,
+  code ou symbole et raccourcis pour les plus courantes. Le choix se fait au clavier, sans réseau.
+- Le profil est conservé **uniquement sur l'appareil** (`elhadj10.finance.profile.v1`) et reste
+  modifiable à tout moment par l'icône réglages (ou l'avatar) : changer de devise reformate
+  immédiatement tous les montants, sans toucher aux données saisies.
+- Une devise inconnue n'est jamais bloquante : le nom ou le code ISO sert de libellé de repli.
+
 - **Vue générale** : bannière de marque, trésorerie disponible, revenus du mois, dépenses du mois,
   résultat net et marge.
 - **Ajout d'opération** : libellé, montant, type (revenu/dépense), catégorie, date, détail facultatif.
@@ -39,14 +54,15 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
   recherche plein texte, filtres Toutes / Épinglées / Ce mois-ci, suppression avec confirmation.
   Accessible par la barre latérale (« Carnet de notes », avec compteur) ou le bouton en haut à droite.
 - **Portefeuille** : positions d'actions (libellé, symbole type `NVDA` ou `ANT`, **compte de courtage**
-  facultatif, **devise € ou $**, quantité, prix d'achat, date, cours actuel **saisi à la main**), avec
-  valeur du portefeuille, coût investi et plus-value latente en euros et en pourcentage. Les lignes en
-  dollars sont converties avec le taux « 1 $ = … € » saisi en haut du portefeuille. Aucun cours ni taux
-  n'est téléchargé : l'app reste hors réseau.
-- **Tontines** : créez autant de tontines que nécessaire — nom, **cotisation mensuelle en FCFA**, **durée
-  de 1 à 60 mois**, date de début et **couleur du graphique** (six palettes). Les deux tontines
-  d'origine, **ASSETOU** (démarrée en août 2026, mois 5) et **BINTOU** (démarrée en juillet 2026,
-  mois 6), sont fournies au premier lancement à 100 000 FCFA par mois. Les mois écoulés peuvent être
+  facultatif, **devise au choix parmi toutes les devises ISO**, quantité, prix d'achat, date, cours actuel
+  **saisi à la main**), avec valeur du portefeuille, coût investi et plus-value latente dans la devise
+  principale. Une position dans une autre devise porte son propre **taux de conversion** vers la devise
+  principale (« 1 USD = 0,92 EUR », « 1 USD = 600 XOF »…). Les anciennes positions en dollars sans taux
+  reprennent automatiquement l'ancien taux `elhadj10.finance.fx.v1`. Aucun cours ni taux n'est
+  téléchargé : l'app reste hors réseau.
+- **Tontines** : créez autant de tontines que nécessaire — nom, **cotisation mensuelle dans la devise
+  principale**, **durée de 1 à 60 mois**, date de début et **couleur du graphique** (six palettes).
+  Aucune tontine n'est préremplie : chacun crée les siennes. Les mois écoulés peuvent être
   préremplis à la création ; chaque montant reste modifiable et les mois suivants se complètent dans
   la grille. Chaque fiche a son graphique en barres coloré (versements mensuels, mois en cours cerclé
   d'or, mois à venir en pointillés), son total versé, son reste à verser et sa progression. Les
@@ -56,9 +72,11 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
 
 ### Identité visuelle
 
-- Bannière `cover_finance` : WebP 1152 px sur téléphone, 1400 px sur grand écran (`srcset`).
-- Icône du lanceur : carré central du visuel (emblème EH10 + wordmark), masqué proprement en rond.
-- Écran de démarrage : fond vert `#0B2E21` avec le logo complet (Android 12+ et versions antérieures).
+- Bannière **neutre** `cover_neutral` : globe doré, pièces et graphique, sans aucun nom — WebP
+  1152 px sur téléphone, 1400 px sur grand écran (`srcset`).
+- Icône du lanceur : emblème doré neutre (globe + barres montantes), icône adaptative et version ronde.
+- Écran de démarrage : fond vert `#0B2E21` avec l'emblème (Android 12+) et bandeau neutre (Android 11-).
+- L'identité personnelle (nom, marque) vit désormais **dans l'interface**, pas dans les images.
 - Palette : vert profond `#0B2E21` / `#1B402C` et or `#B99A54` / `#D7BD7B`.
 
 ---
@@ -91,13 +109,16 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
 - Clés utilisées :
   - `elhadj10.finance.operations.v1` — tableau JSON des opérations (`id, name, detail, date, amount, kind, tag`).
   - `elhadj10.finance.notes.v1` — tableau JSON des notes (`id, title, body, date, pinned`).
-  - `elhadj10.finance.positions.v1` — tableau JSON des positions (`id, ticker, broker, currency, name, quantity, buyPrice, buyDate, price`).
+  - `elhadj10.finance.positions.v1` — tableau JSON des positions (`id, ticker, broker, currency, fx, name, quantity, buyPrice, buyDate, price`) ; `currency` est un code ISO et `fx` le taux vers la devise principale.
   - `elhadj10.finance.tontines.v1` — tableau JSON des tontines (`id, name, monthly, startDate, duration, tone, amounts`), avec un montant par mois.
-  - `elhadj10.finance.fx.v1` — taux de conversion dollar → euro saisi à la main (nombre décimal, ex. `0.92`).
+  - `elhadj10.finance.profile.v1` — profil de personnalisation (`name, appName, currency, tagline, createdAt`).
+  - `elhadj10.finance.fx.v1` — ancien taux dollar → euro ; conservé pour convertir les positions en dollars créées avant la 3.0 (plus modifiable dans l'interface).
   - `elhadj10.finance.theme` — `"light"` ou `"dark"` (absente = suivre le système).
 - Les clés existantes ne changent pas : les opérations, notes et positions restent lisibles telles quelles.
   Les tontines enregistrées en 2.3 sont relues sans perte — la durée (10 mois) et la couleur sont
-  ajoutées au chargement — et la clé des tontines est créée avec ses valeurs par défaut au premier lancement.
+  ajoutées au chargement — et les données existantes restent intactes après la 3.0. Le profil étant
+  nouveau, l'utilisateur existant repasse une fois par l'accueil de personnalisation ; choisir la
+  devise qui correspond à ses montants déjà saisis (aucune conversion n'est appliquée rétroactivement).
 - Ni sauvegarde cloud ni transfert d'appareil : `allowBackup=false` et règles d'exclusion
   (`res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`).
 
@@ -148,12 +169,13 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 EL-HADJ10-Finance.apk                 APK livrée
 README.md                             ce document
 CHANGELOG.md                          journal des versions
-ROADMAP-v3.0.md                       plan des cotations en direct (non commencé)
+ROADMAP-v3.0.md                       plan des cotations en direct (après la 3.0)
+PERSONNALISATION.md                   guide du profil et des devises
 scripts/update-versions.mjs           régénère le tableau des versions (API GitHub)
 LICENSE                               licence MIT
 .gitignore                            exclusions (dépendances, builds, clé de signature)
 backups/                              sauvegardes v1.0 (APK + sources)
-images/cover_finance.png              visuel source fourni (1672×941)
+images/cover_finance*.webp            anciennes bannières personnelles (non utilisées par la 3.0)
 
 EL-HADJ10-Finance/
 ├── pages/_index.tsx                  écran principal (tableau de bord + portefeuille + tontines + carnet)
@@ -163,8 +185,11 @@ EL-HADJ10-Finance/
 ├── components/LockScreen.tsx         écran de verrouillage + écran de démarrage
 ├── components/{Button,Input,Badge}   composants de base
 ├── lib/biometric.ts                   pont JS vers le plugin natif
+├── lib/profile.ts                     profil local (nom, marque, devise, devise personnelle)
+├── lib/currency.ts                    158 devises ISO, noms et symboles via Intl
+├── components/Onboarding.tsx          accueil de personnalisation en deux étapes
 ├── base.css                          palette clair/sombre, typographies, variables
-├── images/cover_finance*.webp        bannière (1152 px et 1400 px)
+├── images/cover_neutral*.webp        bannière neutre (1152 px et 1400 px)
 └── android/
     ├── keystore.properties            identifiants de la clé de signature
     ├── elhadj10-release.jks           clé privée release (à sauvegarder)
@@ -200,8 +225,9 @@ Les opérations déjà saisies sont conservées (mêmes clés de stockage).
 - `FLAG_SECURE` empêche aussi les captures d'écran volontaires (et l'enregistrement d'écran).
 - L'acceptation d'une empreinte réelle ne peut pas être automatisée : l'invite, l'écran de verrouillage
   et le repli code ont été vérifiés, la validation finale se fait avec le doigt de l'utilisateur.
-- Le rendu a été validé sur un Galaxy S24 en portrait (≈384 px CSS) et en paysage (≈860 px) ;
-  pas de test sur tablette.
+- Le rendu a été validé sur un Galaxy S24 (portrait ≈384 px, paysage ≈860 px) et sur une **Galaxy
+  Tab A9+** (`SM-X210`, Android 16, 1200×1920) : accueil de personnalisation, devises, opération en
+  naira, création de tontine, rotation paysage et mise à jour `adb install -r` sans perte de données.
 
 ---
 
@@ -221,6 +247,8 @@ Tests exécutés sur l'APK installée après durcissement :
 | Composants exportés | activité du lanceur uniquement, `FileProvider` non exporté |
 | Stockage | `localStorage`, fichiers `0600` dans la sandbox, exclus des sauvegardes |
 | Polices | DM Sans et Instrument Serif chargées depuis les woff2 embarqués |
+| Dépendances (production) | `npm audit --omit=dev` : 0 vulnérabilité (l'outillage de build reste en `devDependencies`) |
+| Traces personnelles dans l'APK | aucune (`EL-HADJ10`, `EH10`, noms) : bandeau, icône et splash neutres |
 
 Mesures appliquées : build release signée, `FLAG_SECURE` (`MainActivity.java`), `allowBackup="false"`
 avec `res/xml/backup_rules.xml` et `res/xml/data_extraction_rules.xml`, polices embarquées, permission
@@ -280,7 +308,7 @@ gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPasswo
   `vMAJEUR.MINEUR.CORRECTIF` avec mineur et correctif < 100 ; un tag mal formé fait échouer le
   workflow, et le manifeste de l'APK est contrôlé contre le tag avant publication.
 - Hors tag (build local, `workflow_dispatch` sur une branche), les valeurs par défaut de
-  `android/app/build.gradle` (2.4.0 / 20400) s'appliquent : la compilation locale ne change pas.
+  `android/app/build.gradle` (3.0.0 / 30000) s'appliquent : la compilation locale ne change pas.
 
 ---
 

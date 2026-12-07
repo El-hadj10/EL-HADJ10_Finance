@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.elhadj10.finance',
-  appName: 'EL-HADJ10 Finance',
+  appName: 'Finance',
   webDir: 'dist',
   plugins: {
     SystemBars: {

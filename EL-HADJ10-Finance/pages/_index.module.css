@@ -16,8 +16,9 @@
 .quote p{font:25px/1.05 var(--font-family-display);margin:12px 0;color:#f0f2e9}
 .quote i{color:#d0b36c}
 .quote div{font-size:8px;color:#a6b6a9}
-.user{border-top:1px solid #304438;padding:17px 3px 0;display:flex;align-items:center;gap:10px}
-.userAvatar,.avatar{width:33px;height:33px;border-radius:50%;background:#dce6d9;color:#28543b;display:grid;place-items:center;font-size:10px;font-weight:700;flex:0 0 auto}
+.user{border:0;border-top:1px solid #304438;background:transparent;color:inherit;font-family:inherit;text-align:left;width:100%;cursor:pointer;padding:17px 3px 0;display:flex;align-items:center;gap:10px}
+.user:hover .userAvatar{background:#c7a45b;color:#17251b}
+.userAvatar,.avatar{width:33px;height:33px;border-radius:50%;background:#dce6d9;color:#28543b;display:grid;place-items:center;font-size:10px;font-weight:700;flex:0 0 auto;border:0;font-family:var(--font-family-base);cursor:pointer}
 .user>div:nth-child(2){flex:1}
 .user b,.user span{display:block}
 .user b{font-size:10px}
@@ -37,6 +38,7 @@
 .avatar{width:30px;height:30px}
 .content{max-width:1500px;margin:auto;padding:34px 42px 23px}
 .heading{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:25px;gap:20px}
+.heading>div:first-child{flex:1;min-width:0}
 .kicker{color:var(--muted-foreground)}
 .heading h1{font:48px/.98 var(--font-family-display);letter-spacing:-.6px;margin:11px 0 9px}
 .heading h1 em{color:#a98c4d;font-weight:400}
@@ -226,7 +228,8 @@
 
 /* ---------- Bannière de marque ---------- */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,520px);gap:26px;align-items:center;margin-bottom:25px}
-.hero .heading{margin-bottom:0}
+.hero .heading{margin-bottom:0;flex-wrap:wrap}
+.hero .heading>div:first-child{flex:1 1 380px}
 .banner{border-radius:16px;overflow:hidden;border:1px solid var(--border);background:#08251b;box-shadow:var(--shadow)}
 .banner img{display:block;width:100%;height:auto}
 @media(max-width:900px){

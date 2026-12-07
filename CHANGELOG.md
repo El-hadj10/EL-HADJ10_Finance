@@ -3,12 +3,30 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [3.0.0] — 2026-12-07
 
-Documentation et outillage de livraison uniquement : aucun changement dans l'application.
+Première version personnalisable : l'application demande son nom, le nom de son espace et sa devise au premier lancement, puis parle la monnaie de l'utilisateur — toutes les devises du monde, sans réseau.
 
 ### Ajouté
 
+- **Accueil de personnalisation au premier lancement** en deux étapes : nom de l'utilisateur, nom de
+  l'application, devise personnelle facultative (phrase de la barre latérale), puis devise principale
+  parmi **158 devises ISO 4217** avec recherche par nom, code ou symbole et raccourcis pour les plus
+  courantes. Le profil est conservé localement (`elhadj10.finance.profile.v1`) et modifiable à tout
+  moment par l'icône réglages ou l'avatar.
+- **Devises du monde entier** dans toute l'interface : trésorerie, revenus, dépenses, graphiques,
+  portefeuille, tontines et formulaires. Noms, symboles et nombre de décimales viennent d'`Intl`
+  (franc CFA, naira, cedi, dirham, yen, won, roupie, réal, dinar koweïtien, kina, kip, vatu…), avec un
+  repli statique si le moteur WebView est ancien.
+- **Portefeuille multi-devises** : chaque position choisit sa devise parmi toutes les devises ISO et
+  porte son propre taux de conversion vers la devise principale ; les anciennes positions en dollars
+  sans taux reprennent l'ancien `elhadj10.finance.fx.v1`.
+- **Tontines** : plus aucune tontine personnelle préremplie ; cotisation, totaux et graphiques libellés
+  dans la devise principale.
+- **Identité neutre** : nouveau bandeau `cover_neutral` (globe, pièces, graphique, aucun nom), emblème
+  de lanceur doré (adaptatif et rond) et écran de démarrage neutre. Le nom de l'utilisateur vit
+  désormais dans l'interface, plus dans les images.
+- `PERSONNALISATION.md` : guide du profil, des devises et de la migration.
 - `scripts/update-versions.mjs` : régénère le tableau « Versions publiées » du README depuis l'API
   GitHub (date, taille de l'APK, `versionCode` déduit du tag, md5 lu dans `md5.txt`), le résumé de
   chaque version venant du premier point de ce journal. Sans dépendance, Node 18+.
@@ -17,8 +35,18 @@ Documentation et outillage de livraison uniquement : aucun changement dans l'app
 
 ### Modifié
 
-- README §13 : le tableau n'est plus saisi à la main ; il est encadré par les marqueurs
+- **Version 3.0.0 / `versionCode 30000`**, nom d'application Android « Finance » (neutre), titre du
+  document et barre latérale personnalisés au démarrage.
+- README : personnalisation, devises, portefeuille multi-devises, structure et identité visuelle ;
+  §13 toujours généré automatiquement.
+- `README.md` §13 : le tableau n'est plus saisi à la main ; il est encadré par les marqueurs
   `<!-- VERSIONS:DEBUT -->` / `<!-- VERSIONS:FIN -->` et inclut désormais les tags sans release.
+
+### Conservé
+
+- **Aucune donnée existante n'est modifiée** : opérations, notes, positions et tontines gardent leurs
+  clés et leurs valeurs ; l'utilisateur existant repasse une fois par l'accueil pour choisir sa devise.
+- Aucun accès réseau, permission `INTERNET` toujours absente, profil et finances sur l'appareil.
 
 ## [2.4.0] — 2026-12-06
 

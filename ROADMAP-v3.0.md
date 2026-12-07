@@ -1,14 +1,15 @@
-# Feuille de route — v3.0 : cotations en direct
+# Feuille de route — cotations en direct (après la v3.0)
 
-État au 20 novembre 2026 : **v2.2.0** livrée (vue Portefeuille, compte de courtage, devises) et
-tableau des versions du README désormais généré par la CI (job `Tableau des versions`).
-La v3.0 sera la première version à **ouvrir le réseau**. Rien n'est commencé : ce fichier évite de
+État au 07 décembre 2026 : la **v3.0.0** est livrée — personnalisation au premier lancement, 158
+devises, portefeuille multi-devises, identité visuelle neutre — et les données restent hors réseau.
+Le plan ci-dessous (cotations en direct) n'est **pas** dans la 3.0 : il est repoussé à une version
+ultérieure, la première qui **ouvrirait le réseau**. Rien n'est commencé : ce fichier évite de
 repartir de zéro le jour où on s'y met.
 
 ## Objectif
 
 Remplacer la saisie manuelle des cours par une récupération **à la demande** des cotations
-(Nvidia `NVDA`, Anthropic `ANT`) et, si possible, du taux USD/EUR.
+(Nvidia `NVDA`, Anthropic `ANT`) et, si possible, des taux de change vers la devise principale.
 
 Non-objectifs : passer des ordres, streaming temps réel, compte utilisateur, synchronisation cloud.
 
