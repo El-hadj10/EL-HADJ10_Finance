@@ -151,7 +151,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 - **JDK 17 obligatoire** : le JDK 25 présent par défaut fait échouer Gradle.
 - Sortie : `EL-HADJ10-Finance/android/app/build/outputs/apk/release/app-release.apk`.
-- La copie livrée à la racine (`EL-HADJ10-Finance.apk`) est identique à cette sortie.
+- La copie livrée à la racine (`EL-HADJ10-Finance-3.0.0.apk`) est identique à cette sortie.
 - Signature : `android/keystore.properties` (identifiants) + `android/elhadj10-release.jks`
   (RSA 4096, alias `elhadj10`, validité 30 ans). **Sauvegarde ces deux fichiers** : sans eux, aucune
   mise à jour ne pourra être installée par-dessus l'app existante.
@@ -166,7 +166,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## 7. Structure
 
 ```
-EL-HADJ10-Finance.apk                 APK livrée
+EL-HADJ10-Finance-3.0.0.apk           APK livrée (version courante)
 README.md                             ce document
 CHANGELOG.md                          journal des versions
 ROADMAP-v3.0.md                       plan des cotations en direct (après la 3.0)
