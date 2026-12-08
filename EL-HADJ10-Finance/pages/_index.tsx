@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Ellipsis, HandCoins, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Settings, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Ellipsis, HandCoins, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Settings, Share2, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
@@ -11,6 +11,8 @@ import { Onboarding } from "../components/Onboarding";
 import { biometric } from "../lib/biometric";
 import { currencyInfo, currencyList, formatCurrencyNumber } from "../lib/currency";
 import { appMarkOf, DEFAULT_TAGLINE, initialsOf, loadProfile, saveProfile, type Profile } from "../lib/profile";
+import { sharePdfDocument } from "../lib/share";
+import type { PdfBrand, PdfDocument } from "../lib/pdf";
 import styles from "./_index.module.css";
 import coverBanner from "../images/cover_neutral.webp";
 import coverBannerNarrow from "../images/cover_neutral-1152.webp";
@@ -55,6 +57,16 @@ const fmtDate = (iso: string) => {
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const parseAmount = (raw: string) => Number(raw.replace(/\s/g, "").replace(",", "."));
 const symbolOf = (currency: Currency) => currencyInfo(currency).symbol;
+
+/** Nom de fichier sûr pour un PDF partagé. */
+const fileSlug = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase()
+    .slice(0, 28) || "entree";
 
 function loadRate(): string {
   try {
@@ -467,6 +479,11 @@ export default function FinanceHome() {
   const activeCurrency = profile?.currency ?? "EUR";
   const activeSymbol = currencyInfo(activeCurrency).symbol;
   const fmtMoney = (value: number) => formatCurrencyNumber(value, activeCurrency);
+  const pdfBrand: PdfBrand = {
+    appName: profile?.appName ?? "Finance",
+    tagline: profile?.tagline ?? DEFAULT_TAGLINE,
+    userName: profile?.name ?? "",
+  };
 
   /** Taux de conversion d'une position vers la devise principale. */
   const rateOf = (position: Position): number => {
@@ -735,6 +752,119 @@ export default function FinanceHome() {
   function removeTontine(tontine: Tontine) {
     if (!window.confirm(`Supprimer la tontine « ${tontine.name} » et tous ses montants ?`)) return;
     setTontines((current) => current.filter((item) => item.id !== tontine.id));
+  }
+
+  function shareEntry(doc: PdfDocument, fileName: string) {
+    void sharePdfDocument(doc, pdfBrand, fileName).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      window.alert(`Partage impossible : ${message}`);
+    });
+  }
+
+  function shareTransaction(tx: Tx) {
+    const kindLabel = tx.kind === "in" ? "Revenu" : "Dépense";
+    shareEntry(
+      {
+        title: "Reçu d'opération",
+        subtitle: `${kindLabel} · ${fmtDate(tx.date)}`,
+        amount: { label: kindLabel, value: `${fmtMoney(tx.amount)} ${activeCurrency}` },
+        rows: [
+          { label: "Libellé", value: tx.name },
+          { label: "Catégorie", value: tx.tag || "—" },
+          { label: "Détail", value: tx.detail || "—" },
+          { label: "Date", value: fmtDate(tx.date) },
+          { label: "Type", value: kindLabel },
+          { label: "Devise", value: activeCurrency },
+        ],
+        footnote: `Document généré par ${pdfBrand.appName} à partir des données conservées sur cet appareil.`,
+      },
+      `operation-${tx.date}-${fileSlug(tx.name)}.pdf`,
+    );
+  }
+
+  function shareNote(note: Note) {
+    shareEntry(
+      {
+        title: "Note",
+        subtitle: fmtDate(note.date),
+        rows: [
+          { label: "Titre", value: note.title },
+          { label: "Date", value: fmtDate(note.date) },
+          { label: "Épinglée", value: note.pinned ? "Oui" : "Non" },
+        ],
+        section: { title: "Contenu", body: note.body || "—" },
+        footnote: `Document généré par ${pdfBrand.appName} à partir des données conservées sur cet appareil.`,
+      },
+      `note-${note.date}-${fileSlug(note.title)}.pdf`,
+    );
+  }
+
+  function sharePosition(position: Position) {
+    const currency = position.currency ?? activeCurrency;
+    const value = toMain(position.price * position.quantity, currency, position.fx);
+    const cost = toMain(position.buyPrice * position.quantity, currency, position.fx);
+    const gain = value - cost;
+    const rows = [
+      { label: "Nom", value: position.name },
+      { label: "Symbole", value: position.ticker || "—" },
+      { label: "Courtier", value: position.broker || "—" },
+      { label: "Devise", value: currency },
+      { label: "Quantité", value: fmtNum(position.quantity) },
+      { label: "Prix d'achat", value: `${fmtNum(position.buyPrice)} ${currency}` },
+      { label: "Cours actuel", value: `${fmtNum(position.price)} ${currency}` },
+      { label: "Date d'achat", value: fmtDate(position.buyDate) },
+      { label: "Coût investi", value: `${fmtMoney(cost)} ${activeCurrency}` },
+      { label: "Plus-value", value: `${gain >= 0 ? "+" : "−"} ${fmtMoney(Math.abs(gain))} ${activeCurrency}` },
+    ];
+    if (currency !== activeCurrency) {
+      rows.push({ label: `Taux (1 ${currency})`, value: `${fmtNum(rateOf(position))} ${activeCurrency}` });
+    }
+    shareEntry(
+      {
+        title: "Fiche de position",
+        subtitle: `${position.ticker || position.name} · ${fmtDate(position.buyDate)}`,
+        amount: { label: "Valeur de la position", value: `${fmtMoney(value)} ${activeCurrency}` },
+        rows,
+        footnote: `Document généré par ${pdfBrand.appName} à partir des données conservées sur cet appareil.`,
+      },
+      `position-${fileSlug(position.ticker || position.name)}.pdf`,
+    );
+  }
+
+  function shareTontine(tontine: Tontine) {
+    const currentMonth = tontineCurrentMonth(tontine.startDate, tontine.duration);
+    const months = tontineMonths(tontine.startDate, tontine.duration);
+    const target = tontine.monthly * tontine.duration;
+    const paidTotal = tontine.amounts.reduce((sum, amount) => sum + amount, 0);
+    const progress = target > 0 ? Math.min(100, Math.round((paidTotal / target) * 100)) : 0;
+    shareEntry(
+      {
+        title: "Fiche de tontine",
+        subtitle: `${tontine.name} · ${tontine.duration} mois`,
+        amount: { label: "Total versé", value: `${fmtMoney(paidTotal)} ${activeCurrency}` },
+        rows: [
+          { label: "Nom", value: tontine.name },
+          { label: "Cotisation", value: `${fmtMoney(tontine.monthly)} ${activeCurrency} / mois` },
+          { label: "Durée", value: `${tontine.duration} mois` },
+          { label: "Début", value: fmtDate(tontine.startDate) },
+          { label: "Fin", value: tontineEndLabel(tontine.startDate, tontine.duration) },
+          { label: "Mois en cours", value: currentMonth > 0 ? `${currentMonth} / ${tontine.duration}` : "À venir" },
+          { label: "Reste à verser", value: `${fmtMoney(Math.max(0, target - paidTotal))} ${activeCurrency}` },
+          { label: "Progression", value: `${progress} %` },
+        ],
+        table: {
+          title: "Détail des mois",
+          columns: ["Mois", "Montant", "État"],
+          rows: months.map((month, index) => {
+            const amount = tontine.amounts[index] ?? 0;
+            const state = amount > 0 ? "Versé" : index + 1 === currentMonth ? "En cours" : "À venir";
+            return [month.full, `${fmtMoney(amount)} ${activeCurrency}`, state];
+          }),
+        },
+        footnote: `Document généré par ${pdfBrand.appName} à partir des données conservées sur cet appareil.`,
+      },
+      `tontine-${fileSlug(tontine.name)}.pdf`,
+    );
   }
 
   function openProfile() {
@@ -1099,7 +1229,10 @@ export default function FinanceHome() {
                           {t.kind === "in" ? "+" : "−"} {fmtNum(t.amount)} {activeSymbol}
                         </td>
                         <td className={styles.cActions}>
-                          <button className={styles.delete} onClick={() => removeTransaction(t)} aria-label={`Supprimer ${t.name}`}>
+                          <button className={styles.delete} onClick={() => shareTransaction(t)} aria-label={`Partager ${t.name} en PDF`} title="Partager en PDF">
+                            <Share2 size={15} />
+                          </button>
+                          <button className={styles.delete} onClick={() => removeTransaction(t)} aria-label={`Supprimer ${t.name}`} title="Supprimer">
                             <Trash2 size={15} />
                           </button>
                         </td>
@@ -1165,6 +1298,9 @@ export default function FinanceHome() {
                     <div className={styles.noteTop}>
                       <span className={styles.noteDate}>{note.pinned ? "ÉPINGLÉE · " : ""}{fmtDate(note.date).toUpperCase()}</span>
                       <div className={styles.noteActions}>
+                        <button className={styles.noteIcon} onClick={() => shareNote(note)} aria-label={`Partager ${note.title} en PDF`} title="Partager en PDF">
+                          <Share2 size={14} />
+                        </button>
                         <button
                           className={`${styles.noteIcon} ${note.pinned ? styles.noteIconActive : ""}`}
                           onClick={() => togglePin(note)}
@@ -1299,6 +1435,14 @@ export default function FinanceHome() {
                         <div className={styles.positionActions}>
                           <button
                             className={styles.noteIcon}
+                            onClick={() => sharePosition(position)}
+                            aria-label={`Partager ${position.name} en PDF`}
+                            title="Partager en PDF"
+                          >
+                            <Share2 size={14} />
+                          </button>
+                          <button
+                            className={styles.noteIcon}
                             onClick={() => openPosition(position)}
                             aria-label={`Modifier ${position.name}`}
                             title="Modifier / mettre à jour le cours"
@@ -1412,6 +1556,9 @@ export default function FinanceHome() {
                       <span className={styles.tontineBadge}>
                         {card.currentMonth === 0 ? "À venir" : `Mois ${card.currentMonth} / ${card.duration}`}
                       </span>
+                      <button className={styles.noteIcon} onClick={() => shareTontine(card)} aria-label={`Partager ${card.name} en PDF`} title="Partager en PDF">
+                        <Share2 size={14} />
+                      </button>
                       <button className={styles.noteIcon} onClick={() => openTontine(card)} aria-label={`Modifier ${card.name}`} title="Modifier la tontine">
                         <Pencil size={14} />
                       </button>

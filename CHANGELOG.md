@@ -3,6 +3,27 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
+## [3.1.0] — 2026-12-08
+
+Chaque entrée peut maintenant être exportée en PDF et partagée par Mail, WhatsApp, Telegram ou tout autre service installé, depuis le sélecteur Android.
+
+### Ajouté
+
+- **Bouton de partage PDF sur chaque entrée** : opération, note, position du portefeuille et tontine.
+  Le document A4 reprend la marque, les champs de l'entrée, les montants et la devise, avec pagination
+  automatique pour les tontines longues.
+- **Générateur PDF sans dépendance** (`lib/pdf.ts`) : en-tête émeraude et or, tableaux, pied de page,
+  encodage WinAnsi (accents français et symboles courants), aucune bibliothèque ajoutée.
+- **Partage natif** (`PdfSharePlugin.java`) : le PDF est écrit dans le cache privé puis exposé par
+  `FileProvider` au sélecteur Android (`ACTION_SEND`), sans permission de stockage supplémentaire.
+  Repli web : Web Share API, sinon téléchargement du fichier.
+- `lib/share.ts` : pont entre le générateur et le partage (natif ou navigateur).
+
+### Modifié
+
+- Version portée à **3.1.0 / `versionCode 31000`**.
+- README : partage PDF, structure des fichiers, sécurité du partage, valeurs de build.
+
 ## [3.0.0] — 2026-12-07
 
 Première version personnalisable : l'application demande son nom, le nom de son espace et sa devise au premier lancement, puis parle la monnaie de l'utilisateur — toutes les devises du monde, sans réseau.

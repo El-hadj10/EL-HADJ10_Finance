@@ -1,20 +1,20 @@
 # EL-HADJ10 — Finance
 
 Tableau de bord financier personnel, livré sous forme d'application Android (APK).
-Version en cours : **3.0** (`versionCode 30000`) — paquet `com.elhadj10.finance`.
-L'application est **personnalisable** : elle demande son nom, le nom de l'espace et la devise au premier lancement.
+Version en cours : **3.1** (`versionCode 31000`) — paquet `com.elhadj10.finance`.
+L'application est **personnalisable** : elle demande son nom, le nom de l'espace et la devise au premier lancement, et **chaque entrée peut être partagée en PDF** (Mail, WhatsApp, etc.).
 
 ---
 
 ## 1. Installation sur le téléphone
 
 ```bash
-adb install -r EL-HADJ10-Finance-3.0.0.apk
+adb install -r EL-HADJ10-Finance-3.1.0.apk
 ```
 
 Au premier lancement, un accueil en deux étapes demande le nom de l'utilisateur, le nom de
 l'application et la devise principale ; ensuite l'écran de verrouillage s'affiche (empreinte ou code
-du téléphone). Taille de l'APK : **3,9 Mo** (build *release*, signée avec la clé privée du projet
+du téléphone). Taille de l'APK : **4,0 Mo** (build *release*, signée avec la clé privée du projet
 `android/elhadj10-release.jks`).
 
 > Si l'ancienne APK de *debug* est encore installée, désinstalle-la d'abord — la signature a changé :
@@ -50,6 +50,11 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
   (0 / 2,5k / 5k / 7,5k / 10k…), info-bulle tactile indiquant le mois et le montant.
 - **Répartition des dépenses** : cumul par catégorie, avec pourcentages.
 - **Dernières opérations** : recherche, filtres Toutes / Revenus / Dépenses, suppression avec confirmation.
+- **Partage PDF de chaque entrée** : une icône de partage sur chaque opération, note, position et
+  tontine génère un document A4 (marque, champs, montants, devise, pagination des tontines longues)
+  puis ouvre le sélecteur Android — Mail, WhatsApp, Telegram, Drive… Le PDF transite par le cache
+  privé et `FileProvider` : **aucune permission de stockage** n'est demandée. Sur le web, le fichier
+  passe par la Web Share API ou se télécharge.
 - **Carnet de notes** : notes libres datées (titre + texte), épinglage (les notes épinglées remontent en tête),
   recherche plein texte, filtres Toutes / Épinglées / Ce mois-ci, suppression avec confirmation.
   Accessible par la barre latérale (« Carnet de notes », avec compteur) ou le bouton en haut à droite.
@@ -151,7 +156,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 - **JDK 17 obligatoire** : le JDK 25 présent par défaut fait échouer Gradle.
 - Sortie : `EL-HADJ10-Finance/android/app/build/outputs/apk/release/app-release.apk`.
-- La copie livrée à la racine (`EL-HADJ10-Finance-3.0.0.apk`) est identique à cette sortie.
+- La copie livrée à la racine (`EL-HADJ10-Finance-3.1.0.apk`) est identique à cette sortie.
 - Signature : `android/keystore.properties` (identifiants) + `android/elhadj10-release.jks`
   (RSA 4096, alias `elhadj10`, validité 30 ans). **Sauvegarde ces deux fichiers** : sans eux, aucune
   mise à jour ne pourra être installée par-dessus l'app existante.
@@ -166,7 +171,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## 7. Structure
 
 ```
-EL-HADJ10-Finance-3.0.0.apk           APK livrée (version courante)
+EL-HADJ10-Finance-3.1.0.apk           APK livrée (version courante)
 README.md                             ce document
 CHANGELOG.md                          journal des versions
 ROADMAP-v3.0.md                       plan des cotations en direct (après la 3.0)
@@ -187,6 +192,8 @@ EL-HADJ10-Finance/
 ├── lib/biometric.ts                   pont JS vers le plugin natif
 ├── lib/profile.ts                     profil local (nom, marque, devise, devise personnelle)
 ├── lib/currency.ts                    158 devises ISO, noms et symboles via Intl
+├── lib/pdf.ts                         générateur PDF A4 sans dépendance
+├── lib/share.ts                       partage natif ou téléchargement web
 ├── components/Onboarding.tsx          accueil de personnalisation en deux étapes
 ├── base.css                          palette clair/sombre, typographies, variables
 ├── images/cover_neutral*.webp        bannière neutre (1152 px et 1400 px)
@@ -195,8 +202,9 @@ EL-HADJ10-Finance/
     ├── elhadj10-release.jks           clé privée release (à sauvegarder)
     └── app/src/main/
         ├── java/com/elhadj10/finance/
-        │   ├── MainActivity.java      FLAG_SECURE + enregistrement du plugin biométrique
-        │   └── BiometricAuthPlugin.java  invite d'empreinte native
+        │   ├── MainActivity.java      FLAG_SECURE + enregistrement des plugins
+        │   ├── BiometricAuthPlugin.java  invite d'empreinte native
+        │   └── PdfSharePlugin.java    partage du PDF par ACTION_SEND + FileProvider
         └── res/                       icônes, splash, styles
             └── xml/backup_rules.xml   données exclues des sauvegardes
 ```
@@ -228,6 +236,9 @@ Les opérations déjà saisies sont conservées (mêmes clés de stockage).
 - Le rendu a été validé sur un Galaxy S24 (portrait ≈384 px, paysage ≈860 px) et sur une **Galaxy
   Tab A9+** (`SM-X210`, Android 16, 1200×1920) : accueil de personnalisation, devises, opération en
   naira, création de tontine, rotation paysage et mise à jour `adb install -r` sans perte de données.
+- **PDF** : les polices Helvetica/WinAnsi couvrent le français et les symboles courants ; un nom ou
+  un texte en écriture non latine (arabe, chinois…) apparaît avec des `?`. Les montants du PDF
+  utilisent le code ISO de la devise (`1 250,50 EUR`) pour rester lisibles partout.
 
 ---
 
@@ -249,6 +260,7 @@ Tests exécutés sur l'APK installée après durcissement :
 | Polices | DM Sans et Instrument Serif chargées depuis les woff2 embarqués |
 | Dépendances (production) | `npm audit --omit=dev` : 0 vulnérabilité (l'outillage de build reste en `devDependencies`) |
 | Traces personnelles dans l'APK | aucune (`EL-HADJ10`, `EH10`, noms) : bandeau, icône et splash neutres |
+| Partage de PDF | cache privé + `FileProvider`, lecture accordée au seul destinataire choisi ; aucune permission de stockage |
 
 Mesures appliquées : build release signée, `FLAG_SECURE` (`MainActivity.java`), `allowBackup="false"`
 avec `res/xml/backup_rules.xml` et `res/xml/data_extraction_rules.xml`, polices embarquées, permission
@@ -308,7 +320,7 @@ gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPasswo
   `vMAJEUR.MINEUR.CORRECTIF` avec mineur et correctif < 100 ; un tag mal formé fait échouer le
   workflow, et le manifeste de l'APK est contrôlé contre le tag avant publication.
 - Hors tag (build local, `workflow_dispatch` sur une branche), les valeurs par défaut de
-  `android/app/build.gradle` (3.0.0 / 30000) s'appliquent : la compilation locale ne change pas.
+  `android/app/build.gradle` (3.1.0 / 31000) s'appliquent : la compilation locale ne change pas.
 
 ---
 

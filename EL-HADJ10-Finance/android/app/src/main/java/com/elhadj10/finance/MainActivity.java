@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BiometricAuthPlugin.class);
+        registerPlugin(PdfSharePlugin.class);
         super.onCreate(savedInstanceState);
 
         // FLAG_SECURE : bloque les captures d'écran et masque l'aperçu dans les
