@@ -342,6 +342,7 @@ Tableau généré automatiquement depuis les releases GitHub : `GH_TOKEN=$(gh au
 
 | Version | Publiée le (UTC) | `versionCode` | Taille de l'APK | md5 | Contenu (CHANGELOG) |
 |---|---|---|---|---|---|
+| [v3.1.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v3.1.0) | 08/12/2026 18:43 | 30100 | 4 025 584 o | `6562328dbc6597c8f7ee204ebdf8b6a7` | Bouton de partage PDF sur chaque entrée : opération, note, position du portefeuille et ton… |
 | [v3.0.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v3.0.0) | 07/12/2026 20:56 | 30000 | 4 021 104 o | `26c141dab94e90c05f32e6238b2a2706` | Accueil de personnalisation au premier lancement en deux étapes : nom de l'utilisateur, no… |
 | [v2.4.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.4.0) | 06/12/2026 16:32 | 20400 | 4 636 788 o | `3ab783a698634f206a10160385393c18` | Création d'une nouvelle tontine : nom, cotisation mensuelle en FCFA, durée de 1 à 60 mois… |
 | [v2.3.0](https://github.com/El-hadj10/EL-HADJ10_Finance/releases/tag/v2.3.0) | 06/12/2026 16:28 | 20300 | 4 635 184 o | `740c910eb135e239065574108a74a901` | Vue Tontines : ASSETOU (5e mois, démarrée en août 2026) et BINTOU (6e mois, démarrée en ju… |
