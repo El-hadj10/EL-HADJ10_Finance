@@ -52,11 +52,22 @@ function availableCodes(): string[] {
   } catch {
     /* moteur sans supportedValuesOf : repli statique */
   }
-  codesCache = codes;
-  return codes;
+  // Le franc CFA (BCEAO/CEAC) et le franc CFP doivent toujours être proposés,
+  // même si le moteur WebView les omet de sa liste.
+  const set = new Set(codes);
+  for (const code of ["XOF", "XAF", "XPF"]) set.add(code);
+  codesCache = [...set];
+  return codesCache;
 }
 
+const PREFERRED_SYMBOLS: Record<string, string> = {
+  XOF: "FCFA",
+  XAF: "FCFA",
+  XPF: "FCFP",
+};
+
 function symbolOf(code: string): string {
+  if (PREFERRED_SYMBOLS[code]) return PREFERRED_SYMBOLS[code];
   try {
     const parts = new Intl.NumberFormat("fr-FR", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(0);
     const found = parts.find((part) => part.type === "currency");
@@ -81,7 +92,7 @@ let displayNamesBroken = false;
 
 /** Noms de repli si le moteur ne fournit pas Intl.DisplayNames. */
 const FALLBACK_NAMES: Record<string, string> = {
-  XOF: "Franc CFA (BCEAO)", XAF: "Franc CFA (BEAC)", EUR: "Euro", USD: "Dollar des États-Unis",
+  XOF: "Franc CFA (BCEAO)", XAF: "Franc CFA (BEAC)", XPF: "Franc CFP", EUR: "Euro", USD: "Dollar des États-Unis",
   GBP: "Livre sterling", NGN: "Naira nigérian", GHS: "Cedi ghanéen", MAD: "Dirham marocain",
   KES: "Shilling kényan", ZAR: "Rand sud-africain", CAD: "Dollar canadien", CNY: "Yuan chinois",
   JPY: "Yen japonais", INR: "Roupie indienne", AED: "Dirham des Émirats", SAR: "Riyal saoudien",
@@ -91,13 +102,16 @@ const FALLBACK_NAMES: Record<string, string> = {
 };
 
 function nameOf(code: string): string {
-  if (displayNamesBroken) return FALLBACK_NAMES[code] ?? code;
+  // Noms explicites d'abord : le libellé du franc CFA ne doit jamais dépendre
+  // de la version d'ICU embarquée dans le WebView.
+  if (FALLBACK_NAMES[code]) return FALLBACK_NAMES[code];
+  if (displayNamesBroken) return code;
   try {
     displayNames ??= new Intl.DisplayNames(["fr"], { type: "currency" });
     return displayNames.of(code) ?? code;
   } catch {
     displayNamesBroken = true;
-    return FALLBACK_NAMES[code] ?? code;
+    return code;
   }
 }
 
@@ -106,7 +120,8 @@ export function currencyList(): CurrencyInfo[] {
   if (listCache) return listCache;
   listCache = availableCodes()
     .map((code) => ({ code, name: nameOf(code), symbol: symbolOf(code), digits: digitsOf(code) }))
-    .filter((item) => displayNamesBroken || item.name !== item.code)
+    // XSU (unité de compte du FMI) n'a pas de nom courant : inutile ici.
+    .filter((item) => item.code !== "XSU")
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return listCache;
 }

@@ -110,6 +110,17 @@
 .inAmount{color:#3d8052}
 .outAmount{color:var(--foreground)}
 .cActions{width:1%;text-align:right;white-space:nowrap;padding-right:0!important}
+.aboutVersion{display:flex;align-items:baseline;gap:9px;padding:10px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border)}
+.aboutVersion b{font:22px var(--font-family-display)}
+.aboutVersion span{font-size:9px;color:var(--muted-foreground)}
+.aboutNote{font-size:9.5px;line-height:1.65;color:var(--muted-foreground);margin:0}
+.aboutGrid{display:grid;gap:0;font-size:10px}
+.aboutGrid div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--border);padding:9px 0}
+.aboutGrid span{color:var(--muted-foreground);flex:0 0 auto}
+.aboutGrid b{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.aboutLinks{display:grid;gap:7px;padding:11px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border)}
+.aboutLinks a{color:var(--primary);font-size:9.5px;text-decoration:none;word-break:break-all}
+.aboutLinks a:hover{text-decoration:underline}
 .delete{border:0;background:transparent;color:var(--muted-foreground);padding:6px;border-radius:8px;display:inline-grid;place-items:center;cursor:pointer}
 .delete:hover{background:var(--error);color:var(--error-foreground)}
 .tableFoot{display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:13px;font-size:8px;color:var(--muted-foreground);gap:10px}

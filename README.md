@@ -1,7 +1,7 @@
 # EL-HADJ10 — Finance
 
 Tableau de bord financier personnel, livré sous forme d'application Android (APK).
-Version en cours : **3.1** (`versionCode 30100`) — paquet `com.elhadj10.finance`.
+Version en cours : **3.1.1** (`versionCode 30101`) — paquet `com.elhadj10.finance`.
 L'application est **personnalisable** : elle demande son nom, le nom de l'espace et la devise au premier lancement, et **chaque entrée peut être partagée en PDF** (Mail, WhatsApp, etc.).
 
 ---
@@ -9,7 +9,7 @@ L'application est **personnalisable** : elle demande son nom, le nom de l'espace
 ## 1. Installation sur le téléphone
 
 ```bash
-adb install -r EL-HADJ10-Finance-3.1.0.apk
+adb install -r EL-HADJ10-Finance-3.1.1.apk
 ```
 
 Au premier lancement, un accueil en deux étapes demande le nom de l'utilisateur, le nom de
@@ -50,6 +50,7 @@ Aucune donnée fictive, aucune connexion bancaire, aucun serveur, **aucun accès
   (0 / 2,5k / 5k / 7,5k / 10k…), info-bulle tactile indiquant le mois et le montant.
 - **Répartition des dépenses** : cumul par catégorie, avec pourcentages.
 - **Dernières opérations** : recherche, filtres Toutes / Revenus / Dépenses, suppression avec confirmation.
+- **À propos** : version et numéro de build, développeur, licence MIT, paquet, stockage local, absence d'accès réseau et liens vers le code source et la documentation, accessibles depuis « Mon profil ».
 - **Partage PDF de chaque entrée** : une icône de partage sur chaque opération, note, position et
   tontine génère un document A4 (marque, champs, montants, devise, pagination des tontines longues)
   puis ouvre le sélecteur Android — Mail, WhatsApp, Telegram, Drive… Le PDF transite par le cache
@@ -156,7 +157,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 - **JDK 17 obligatoire** : le JDK 25 présent par défaut fait échouer Gradle.
 - Sortie : `EL-HADJ10-Finance/android/app/build/outputs/apk/release/app-release.apk`.
-- La copie livrée à la racine (`EL-HADJ10-Finance-3.1.0.apk`) est identique à cette sortie.
+- La copie livrée à la racine (`EL-HADJ10-Finance-3.1.1.apk`) est identique à cette sortie.
 - Signature : `android/keystore.properties` (identifiants) + `android/elhadj10-release.jks`
   (RSA 4096, alias `elhadj10`, validité 30 ans). **Sauvegarde ces deux fichiers** : sans eux, aucune
   mise à jour ne pourra être installée par-dessus l'app existante.
@@ -171,7 +172,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## 7. Structure
 
 ```
-EL-HADJ10-Finance-3.1.0.apk           APK livrée (version courante)
+EL-HADJ10-Finance-3.1.1.apk           APK livrée (version courante)
 README.md                             ce document
 CHANGELOG.md                          journal des versions
 ROADMAP-v3.0.md                       plan des cotations en direct (après la 3.0)
@@ -274,7 +275,7 @@ signature hors du téléphone.
 
 ## 11. Licence
 
-Code publié sous licence **MIT** — voir [`LICENSE`](LICENSE).
+Code publié sous licence **MIT** — voir [`LICENSE`](LICENSE) ; dépôt public : https://github.com/El-hadj10/EL-HADJ10_Finance.
 Copyright © 2026 OUSMANE KONE (El-hadj10).
 
 En clair : utilisation, modification et redistribution autorisées, y compris à des fins commerciales,
@@ -320,7 +321,7 @@ gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPasswo
   `vMAJEUR.MINEUR.CORRECTIF` avec mineur et correctif < 100 ; un tag mal formé fait échouer le
   workflow, et le manifeste de l'APK est contrôlé contre le tag avant publication.
 - Hors tag (build local, `workflow_dispatch` sur une branche), les valeurs par défaut de
-  `android/app/build.gradle` (3.1.0 / 30100) s'appliquent : la compilation locale ne change pas.
+  `android/app/build.gradle` (3.1.1 / 30101) s'appliquent : la compilation locale ne change pas.
 
 ---
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Ellipsis, HandCoins, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Settings, Share2, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Ellipsis, HandCoins, Info, LayoutDashboard, Moon, NotebookPen, Pencil, Pin, Plus, Search, Settings, Share2, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
@@ -13,6 +13,8 @@ import { currencyInfo, currencyList, formatCurrencyNumber } from "../lib/currenc
 import { appMarkOf, DEFAULT_TAGLINE, initialsOf, loadProfile, saveProfile, type Profile } from "../lib/profile";
 import { sharePdfDocument } from "../lib/share";
 import type { PdfBrand, PdfDocument } from "../lib/pdf";
+
+declare const __APP_VERSION__: string;
 import styles from "./_index.module.css";
 import coverBanner from "../images/cover_neutral.webp";
 import coverBannerNarrow from "../images/cover_neutral-1152.webp";
@@ -57,6 +59,12 @@ const fmtDate = (iso: string) => {
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const parseAmount = (raw: string) => Number(raw.replace(/\s/g, "").replace(",", "."));
 const symbolOf = (currency: Currency) => currencyInfo(currency).symbol;
+
+/** Numéro de build Android déduit du barème maison (v3.1.1 → 30101). */
+const versionCodeOf = (version: string): string => {
+  const [major = 0, minor = 0, patch = 0] = version.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  return String(major * 10000 + minor * 100 + patch);
+};
 
 /** Nom de fichier sûr pour un PDF partagé. */
 const fileSlug = (value: string): string =>
@@ -287,6 +295,7 @@ export default function FinanceHome() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showAboutModal, setShowAboutModal] = useState(false);
   const [profName, setProfName] = useState("");
   const [profAppName, setProfAppName] = useState("");
   const [profTagline, setProfTagline] = useState("");
@@ -874,6 +883,11 @@ export default function FinanceHome() {
     setProfTagline(profile.tagline);
     setProfCurrency(profile.currency);
     setShowProfileModal(true);
+  }
+
+  function openAbout() {
+    setShowProfileModal(false);
+    setShowAboutModal(true);
   }
 
   function saveProfileForm(event: React.FormEvent) {
@@ -1892,10 +1906,56 @@ export default function FinanceHome() {
               </select>
             </label>
             <div className={styles.modalActions}>
+              <Button type="button" variant="outline" onClick={openAbout}><Info size={14} /> À propos</Button>
+              <span style={{ flex: 1 }} />
               <Button type="button" variant="outline" onClick={() => setShowProfileModal(false)}>Annuler</Button>
               <Button type="submit">Enregistrer</Button>
             </div>
           </form>
+        </div>
+      )}
+
+      {showAboutModal && (
+        <div className={styles.overlay} onClick={() => setShowAboutModal(false)}>
+          <div className={styles.modal} role="dialog" aria-label="À propos de l'application" onClick={(event) => event.stopPropagation()}>
+            <div className={styles.modalTop}>
+              <div>
+                <div className={styles.kicker}>À PROPOS</div>
+                <h2>{profile.appName}</h2>
+              </div>
+              <button type="button" onClick={() => setShowAboutModal(false)} aria-label="Fermer">×</button>
+            </div>
+            <div className={styles.aboutVersion}>
+              <b>Version {__APP_VERSION__}</b>
+              <span>build {versionCodeOf(__APP_VERSION__)}</span>
+            </div>
+            <p className={styles.aboutNote}>
+              Tableau de bord financier personnel, 100 % local : opérations, portefeuille, tontines et
+              notes restent sur cet appareil. Aucun compte, aucun serveur, aucune télémétrie.
+            </p>
+            <div className={styles.aboutGrid}>
+              <div><span>Développeur</span><b>Ousmane Kone (El-hadj10)</b></div>
+              <div><span>Licence</span><b>MIT</b></div>
+              <div><span>Paquet</span><b>com.elhadj10.finance</b></div>
+              <div><span>Données</span><b>Sur cet appareil uniquement</b></div>
+              <div><span>Réseau</span><b>Aucun accès (pas de permission INTERNET)</b></div>
+              <div><span>Partage PDF</span><b>Cache privé + FileProvider</b></div>
+            </div>
+            <div className={styles.aboutLinks}>
+              <a href="https://github.com/El-hadj10/EL-HADJ10_Finance" target="_blank" rel="noreferrer">
+                Code source — github.com/El-hadj10/EL-HADJ10_Finance
+              </a>
+              <a href="https://github.com/El-hadj10/EL-HADJ10-Finance-Docs" target="_blank" rel="noreferrer">
+                Documentation — github.com/El-hadj10/EL-HADJ10-Finance-Docs
+              </a>
+            </div>
+            <p className={styles.aboutNote}>
+              © 2026 OUSMANE KONE — logiciel fourni « en l'état », sous licence MIT.
+            </p>
+            <div className={styles.modalActions}>
+              <Button type="button" onClick={() => setShowAboutModal(false)}>Fermer</Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

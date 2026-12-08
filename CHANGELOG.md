@@ -3,6 +3,30 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions suivant [SemVer](https://semver.org/lang/fr/).
 
+## [3.1.1] — 2026-12-08
+
+Le franc CFA est désormais toujours présent et nommé explicitement, même si le WebView ne fournit pas son libellé ; l'application gagne un écran « À propos » et le projet passe sous licence MIT publique.
+
+### Ajouté
+
+- **Écran « À propos »** accessible depuis la fenêtre « Mon profil » : version et numéro de build,
+  développeur, licence MIT, paquet, stockage local, absence d'accès réseau, liens vers le code source
+  et la documentation.
+- `license: MIT` déclaré dans `package.json` (le fichier `LICENSE` existait déjà).
+
+### Corrigé
+
+- **Franc CFA (BCEAO) et franc CFA (BEAC)** : noms explicites (`Franc CFA (BCEAO)`, `Franc CFA (BEAC)`,
+  symbole `FCFA`) et ajout garanti à la liste, même quand `Intl.DisplayNames` renvoie seulement le
+  code ISO. Le franc CFP est traité de la même façon.
+- La liste ne filtre plus une devise dont le nom n'est pas fourni par le moteur ; seule l'unité de
+  compte XSU est écartée.
+
+### Modifié
+
+- Version portée à **3.1.1 / `versionCode 30101`**.
+- Dépôt GitHub rendu public sous licence MIT, avec la documentation.
+
 ## [3.1.0] — 2026-12-08
 
 Chaque entrée peut maintenant être exportée en PDF et partagée par Mail, WhatsApp, Telegram ou tout autre service installé, depuis le sélecteur Android.

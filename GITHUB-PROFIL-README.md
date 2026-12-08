@@ -39,7 +39,7 @@
 <td align="center" width="100%">
 <b>💰 EL-HADJ10 Finance</b><br/>
 <sub>Tableau de bord financier Android · APK signée 4,4 Mo · zéro serveur</sub><br/><br/>
-<img src="https://img.shields.io/badge/version-3.1-B99A54?style=flat-square&labelColor=0B2E21&label=version" />
+<img src="https://img.shields.io/badge/version-3.1.1-B99A54?style=flat-square&labelColor=0B2E21&label=version" />
 <img src="https://img.shields.io/badge/req%C3%AAtes_reseau-0-1B402C?style=flat-square&labelColor=0B2E21&label=r%C3%A9seau" />
 <img src="https://img.shields.io/badge/donn%C3%A9es-100%25_locales-D7BD7B?style=flat-square&labelColor=0B2E21&label=stockage" />
 <img src="https://img.shields.io/badge/BIOMETRIC_STRONG-FLAG__SECURE-B99A54?style=flat-square&labelColor=0B2E21&label=s%C3%A9curit%C3%A9" />
@@ -55,14 +55,14 @@ appeler le réseau. Verrou par empreinte natif, thème clair/sombre, polices emb
 
 | Élément | Détail |
 |---|---|
-| 📦 Paquet / Version | `com.elhadj10.finance` · v3.1 (`versionCode 30100`) |
+| 📦 Paquet / Version | `com.elhadj10.finance` · v3.1.1 (`versionCode 30101`) |
 | 🧱 Pile | React 19 · TypeScript · Vite 6 · Capacitor 8 (WebView Android) |
 | 📐 Android | `minSdk 24` · `targetSdk 36` · JDK 17 |
 | ✍️ Signature | release, clé privée RSA 4096 · `CN=OUSMANE KONE` |
 | 🔒 Durcissement | `FLAG_SECURE` · `allowBackup=false` · `INTERNET` retirée · polices locales |
 | 📱 Validé sur | Galaxy S24 (portrait ≈384 px CSS et paysage ≈860 px) |
 
-> Le dépôt n'est pas encore public : l'APK est distribuée hors ligne (`adb install -r EL-HADJ10-Finance-3.1.0.apk`).
+> Le dépôt est public sous licence MIT : l'APK peut être distribuée hors ligne (`adb install -r EL-HADJ10-Finance-3.1.1.apk`).
 
 ---
 
@@ -268,7 +268,7 @@ appeler le réseau. Verrou par empreinte natif, thème clair/sombre, polices emb
 ## 💰 EL-HADJ10 Finance — Focus
 
 ```ts
-// EL-HADJ10 Finance — v3.1 · com.elhadj10.finance
+// EL-HADJ10 Finance — v3.1.1 · com.elhadj10.finance
 // React 19 + TypeScript + Vite 6  →  Capacitor 8  →  WebView Android
 
 interface Operation {
@@ -318,6 +318,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 - [x] **EL-HADJ10 Finance v2.2** — tableau de bord, portefeuille d'actions (devises, compte de courtage), carnet de notes, thème clair/sombre, verrou empreinte, APK release signée et durcie
 - [x] **EL-HADJ10 Finance v3.0** — personnalisation au premier lancement (nom, marque, devise personnelle), 158 devises, portefeuille multi-devises, tontines libellées dans la devise choisie, identité visuelle neutre
 - [x] **EL-HADJ10 Finance v3.1** — partage PDF de chaque entrée (opération, note, position, tontine) par Mail, WhatsApp, Quick Share… via le sélecteur Android, sans permission de stockage
+- [x] **EL-HADJ10 Finance v3.1.1** — franc CFA garanti, écran « À propos », dépôt public sous licence MIT
 - [x] **EL-HADJ10 Finance** — livraison automatisée par CI (tag → APK signée + md5) et tableau des versions généré depuis les releases
 - [x] L'Invisible v3.3 — Style & lisibilité · Univers & modales stylés · Deploy GitHub Actions → **[🌐 Live](https://el-hadj10.github.io/L-invisible-/)**
 - [x] Nour-Net v1 — Scan réseau + Command Center WebSocket
