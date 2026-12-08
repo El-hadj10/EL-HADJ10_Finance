@@ -55,7 +55,7 @@ appeler le réseau. Verrou par empreinte natif, thème clair/sombre, polices emb
 
 | Élément | Détail |
 |---|---|
-| 📦 Paquet / Version | `com.elhadj10.finance` · v3.1 (`versionCode 31000`) |
+| 📦 Paquet / Version | `com.elhadj10.finance` · v3.1 (`versionCode 30100`) |
 | 🧱 Pile | React 19 · TypeScript · Vite 6 · Capacitor 8 (WebView Android) |
 | 📐 Android | `minSdk 24` · `targetSdk 36` · JDK 17 |
 | ✍️ Signature | release, clé privée RSA 4096 · `CN=OUSMANE KONE` |

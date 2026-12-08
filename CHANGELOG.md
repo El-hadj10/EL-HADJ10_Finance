@@ -21,7 +21,7 @@ Chaque entrée peut maintenant être exportée en PDF et partagée par Mail, Wha
 
 ### Modifié
 
-- Version portée à **3.1.0 / `versionCode 31000`**.
+- Version portée à **3.1.0 / `versionCode 30100`**.
 - README : partage PDF, structure des fichiers, sécurité du partage, valeurs de build.
 
 ## [3.0.0] — 2026-12-07

@@ -1,7 +1,7 @@
 # EL-HADJ10 — Finance
 
 Tableau de bord financier personnel, livré sous forme d'application Android (APK).
-Version en cours : **3.1** (`versionCode 31000`) — paquet `com.elhadj10.finance`.
+Version en cours : **3.1** (`versionCode 30100`) — paquet `com.elhadj10.finance`.
 L'application est **personnalisable** : elle demande son nom, le nom de l'espace et la devise au premier lancement, et **chaque entrée peut être partagée en PDF** (Mail, WhatsApp, etc.).
 
 ---
@@ -320,7 +320,7 @@ gh secret set KEY_PASSWORD      --repo El-hadj10/EL-HADJ10_Finance   # keyPasswo
   `vMAJEUR.MINEUR.CORRECTIF` avec mineur et correctif < 100 ; un tag mal formé fait échouer le
   workflow, et le manifeste de l'APK est contrôlé contre le tag avant publication.
 - Hors tag (build local, `workflow_dispatch` sur une branche), les valeurs par défaut de
-  `android/app/build.gradle` (3.1.0 / 31000) s'appliquent : la compilation locale ne change pas.
+  `android/app/build.gradle` (3.1.0 / 30100) s'appliquent : la compilation locale ne change pas.
 
 ---
 
